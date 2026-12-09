@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="皮件拆片">
+<meta name="theme-color" content="#8a5a34">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>皮件分解圖</title>
+<style>
+:root{--bg:#f6f1ea;--card:#fff;--tx:#2b2118;--mu:#7a6a5a;--ac:#8a5a34;--bd:#ddd0c0}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1713;--card:#2a231d;--tx:#f1e8dc;--mu:#b5a592;--ac:#d09560;--bd:#44392f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,"PingFang TC",sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:900px;margin:auto;padding:12px}
+h1{font-size:20px;margin:6px 0 10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:13px;color:var(--mu)}
+select,input{width:100%;font-size:16px;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);margin-top:3px}
+button{font-size:15px;padding:10px 14px;border:0;border-radius:10px;background:var(--ac);color:#fff;margin-right:8px}
+#out{background:#fff;border-radius:12px;border:1px solid var(--bd);overflow:auto;-webkit-overflow-scrolling:touch}
+#out svg{display:block;width:100%;height:auto}
+.info{font-size:13px;color:var(--mu);margin:8px 0}
+.full{grid-column:1/-1}
+@media print{body *{visibility:hidden}#out,#out *{visibility:visible}#out{position:absolute;left:0;top:0}}
+</style></head><body><main>
+<h1>🧵 皮包分解圖</h1>
+<div class="card"><div class="g">
+<label class="full">包型<select id="model"></select></label>
+<label class="full" id="mw">圖面<select id="mode"></select></label>
+<span id="fields" class="g full" style="display:contents"></span>
+<label>皮革厚度 (mm)<input id="t" type="number" inputmode="decimal" step="0.1" value="1.5"></label>
+<label>收邊方式<select id="fin"></select></label>
+<label class="full">縫份 cm（空白＝自動：<span id="auto"></span>）<input id="ov" type="number" inputmode="decimal" step="0.1" placeholder="自動"></label>
+</div></div>
+<div class="card"><button id="dl">下載 SVG (1:1)</button><button id="pr">列印</button>
+<div class="info">實線＝完成線　紅虛線＝裁切線（含縫份）　藍點線＝折線　數字單位 cm。下載/列印的 SVG 為 1:1 實際尺寸。</div></div>
+<div id="out"></div>
+<div class="info" id="note"></div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const FIN={turn:['內縫翻面（反車）',.7,1],out:['外縫平接',.5,.5],fold:['折邊（反折）',.8,2],paint:['邊油／磨邊（無縫份）',0,0]};
+const clean=P=>P.filter((p,i)=>{const q=P[(i+1)%P.length];return Math.hypot(p[0]-q[0],p[1]-q[1])>1e-6});
+const rr=(w,h,r=0)=>{if(typeof r=='number')r=[r,r,r,r];const p=[];const A=(cx,cy,R,a,b)=>{if(!R){p.push([cx,cy]);return}for(let i=0;i<=6;i++){const t=(a+(b-a)*i/6)*Math.PI/180;p.push([cx+R*Math.cos(t),cy+R*Math.sin(t)])}};
+A(r[0],r[0],r[0],180,270);A(w-r[1],r[1],r[1],270,360);A(w-r[2],h-r[2],r[2],0,90);A(r[3],h-r[3],r[3],90,180);return p};
+const arc=(cx,cy,R,a,b)=>Array.from({length:7},(_,i)=>{const t=(a+(b-a)*i/6)*Math.PI/180;return[cx+R*Math.cos(t),cy+R*Math.sin(t)]});
+const pc=(name,qty,pts,folds=[])=>({name,qty,pts,folds});
+const M={
+box:{n:'方型拉鍊包',f:[['L','長',20],['W','寬(厚)',8],['H','高',10]],modes:['一體成型','拆片'],
+note:'拉鍊長度＝長 L，縫在上方兩片之間。厚皮折線處建議每道多留約 1 倍皮厚。',
+build(v,m){const{L,W,H}=v;if(m==1)return[pc('上片(拉鍊側)',2,rr(L,W/2+H)),pc('底片',1,rr(L,W)),pc('側片',2,rr(W,H))];
+const y1=W/2+H,y2=y1+W,T=2*W+2*H;return[pc('一體成型',1,[[0,0],[L,0],[L,y1],[L+H,y1],[L+H,y2],[L,y2],[L,T],[0,T],[0,y2],[-H,y2],[-H,y1],[0,y1]],
+[[0,W/2,L,W/2],[0,y1,L,y1],[0,y2,L,y2],[0,y2+H,L,y2+H],[0,y1,0,y2],[L,y1,L,y2]])]}},
+tri:{n:'三角筆袋',f:[['L','長',22],['H','側高',12],['D','底寬',5],['F','端片長',6],['E','端片窄邊',3]],modes:['一體成型'],
+note:'兩端三角片與前後片縫合，拉鍊裝在上方開口。',
+build(v){const{L,H,D,F,E}=v,T=2*H+D,a=H+(D-E)/2,b=a+E;return[pc('一體成型',1,[[0,0],[L,0],[L,H],[L+F,a],[L+F,b],[L,H+D],[L,T],[0,T],[0,H+D],[-F,b],[-F,a],[0,H]],[[0,H,L,H],[0,H+D,L,H+D]])]}},
+env:{n:'信封短夾',f:[['W','寬',12],['Hf','蓋長',6],['tip','蓋尖高',2.5],['G','折邊間距',2],['Hb','中段',8],['B','底段',8],['gt','側片上寬',5],['gb','側片下寬',2]],modes:['一體成型'],
+note:'側片梯形需 2 片；底段兩側斜翼與側片縫合。',
+build(v){const{W,Hf,tip,G,Hb,B,gt,gb}=v,T=Hf+2*G+Hb+B,yw=T-B,gh=Math.hypot(B,(gt-gb)/2)*0.99;
+return[pc('主片',1,[[0,tip],[W/2,0],[W,tip],[W,yw],[W+gt,T-1.5],[W,T],[0,T],[-gt,T-1.5],[0,yw]],[[0,Hf,W,Hf],[0,Hf+G,W,Hf+G],[0,Hf+G+Hb,W,Hf+G+Hb],[0,yw,W,yw]]),
+pc('側片',2,[[0,0],[gt,0],[gt-(gt-gb)/2,B],[(gt-gb)/2,B]])]}},
+msg:{n:'翻蓋斜背包',f:[['W','寬',24],['H','高',18],['D','側寬',7],['Fh','蓋高',14],['Hp','內袋高',12],['SL','背帶長',130],['SW','背帶寬',3]],modes:['拆片'],
+note:'側片＋底片縫成環與前後片縫合。背帶為完成尺寸，視折法自行加倍。',
+build(v){const{W,H,D,Fh,Hp,SL,SW}=v;return[pc('前片',1,rr(W,H)),pc('後片',1,rr(W,H)),pc('蓋',1,rr(W,Fh,[0,0,3,3])),pc('側片',2,rr(D,H)),pc('底片',1,rr(W,D)),pc('內口袋',1,rr(W-6,Hp)),pc('背帶',1,rr(SL,SW))]}},
+ph:{n:'手機斜背包',f:[['W','寬',12],['Hb','後片高',19],['Hf','前片高',15],['Hl','蓋高',7.5],['T','扣帶方片',5],['SL','背帶長',125],['SW','背帶寬',5]],modes:['拆片'],
+note:'前片、後片下角圓角 R2.5。',
+build(v){const{W,Hb,Hf,Hl,T,SL,SW}=v;return[pc('後片',1,rr(W,Hb,[0,0,2.5,2.5])),pc('前片',1,rr(W,Hf,[0,0,2.5,2.5])),pc('蓋',1,[[0,0],[W,0],[W,Hl-1.5],[W/2,Hl],[0,Hl-1.5]]),pc('扣帶片',1,rr(T,T)),pc('背帶',1,rr(SL,SW))]}},
+hobo:{n:'H型水桶包',f:[['W','總寬',44],['H','總高',40],['nw','缺口寬',18],['d1','上缺口深',20],['d2','下缺口深',12],['r','缺口圓角',6]],modes:['一體成型'],
+note:'兩片相同，沿外緣縫合後，上缺口為提把，下缺口對折縫成包底。',
+build(v){const{W,H,nw,d1,d2,r}=v,a=(W-nw)/2;const p=[[0,0],[a,0],[a,d1-r],...arc(a+r,d1-r,r,180,90),...arc(a+nw-r,d1-r,r,90,0),[a+nw,0],[W,0],[W,H],[a+nw,H],[a+nw,H-d2+r],...arc(a+nw-r,H-d2+r,r,0,-90),...arc(a+r,H-d2+r,r,-90,-180),[a,H],[0,H]];
+return[pc('一體成型',2,p)]}},
+air:{n:'耳機小包',f:[['W','寬',14],['F','蓋',10],['B','本體',18],['Fr','前片',10],['LL','吊耳長',8],['LW','吊耳寬',3]],modes:['一體成型'],
+note:'依實際耳機盒尺寸調整。',
+build(v){const{W,F,B,Fr,LL,LW}=v,r=Math.min(F,W/2);return[pc('一體成型',1,rr(F+B+Fr,W,[r,0,0,r]),[[F,0,F,W],[F+B,0,F+B,W]]),pc('吊耳',1,rr(LL,LW))]}},
+roll:{n:'捲式刷具包',f:[['W','寬',50],['H','高',30],['Hp','口袋高',15],['pw','格寬',5],['SL','綁帶長',60],['SW','綁帶寬',4]],modes:['拆片'],
+note:'口袋片疊在外片下半，沿藍線車出格子。',
+build(v){const{W,H,Hp,pw,SL,SW}=v,f=[];for(let x=pw;x<W-0.1;x+=pw)f.push([x,0,x,Hp]);return[pc('外片',1,rr(W,H)),pc('口袋片',1,rr(W,Hp),f),pc('綁帶',1,rr(SL,SW))]}}
+};
+function off(P,d){if(!d)return P.slice();const n=P.length;let A=0;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n];A+=a[0]*b[1]-b[0]*a[1]}const s=A>0?1:-1;
+const nm=(a,b)=>{const x=b[0]-a[0],y=b[1]-a[1],l=Math.hypot(x,y)||1;return s>0?[y/l,-x/l]:[-y/l,x/l]};
+return P.map((p,i)=>{const a=nm(P[(i-1+n)%n],p),b=nm(p,P[(i+1)%n]),k=Math.max(1+a[0]*b[0]+a[1]*b[1],.25);return[p[0]+d*(a[0]+b[0])/k,p[1]+d*(a[1]+b[1])/k]})}
+const bb=P=>({x0:Math.min(...P.map(p=>p[0])),x1:Math.max(...P.map(p=>p[0])),y0:Math.min(...P.map(p=>p[1])),y1:Math.max(...P.map(p=>p[1]))});
+const f1=x=>(Math.round(x*10)/10).toString();
+const path=P=>'M'+P.map(p=>p[0].toFixed(3)+' '+p[1].toFixed(3)).join('L')+'Z';
+function allow(){const f=FIN[$('#fin').value],t=parseFloat($('#t').value)||0;return Math.max(0,f[1]+f[2]*t/10)}
+function build(real){
+ const m=M[$('#model').value],v={};m.f.forEach(([k],i)=>v[k]=parseFloat($('#f_'+k).value)||0);
+ const ov=parseFloat($('#ov').value),a=isNaN(ov)?allow():ov;$('#auto').textContent=f1(allow());
+ const pcs=m.build(v,+$('#mode').value).map(p=>{const P=clean(p.pts);return{...p,P,O:off(P,a)}});
+ const pad=3,cells=pcs.map(p=>{const b=bb(p.O);return{p,b,w:b.x1-b.x0+2*pad,h:b.y1-b.y0+2*pad}});
+ const maxW=Math.max(45,...cells.map(c=>c.w));let x=0,y=0,rh=0,TW=0,s='';
+ cells.forEach(c=>{if(x>0&&x+c.w>maxW){x=0;y+=rh;rh=0}c.x=x;c.y=y;x+=c.w;rh=Math.max(rh,c.h);TW=Math.max(TW,x)});
+ const TH=y+rh;
+ cells.forEach(c=>{const{p,b}=c,P=p.P,fb=bb(P),tx=c.x+pad-b.x0,ty=c.y+pad-b.y0;let g=`<g transform="translate(${tx.toFixed(3)} ${ty.toFixed(3)})">`;
+  g+=`<path d="${path(p.O)}" fill="none" stroke="#c0392b" stroke-width=".06" stroke-dasharray=".4 .25"/>`;
+  g+=`<path d="${path(P)}" fill="#f3e6d3" fill-opacity=".5" stroke="#222" stroke-width=".08"/>`;
+  p.folds.forEach(f=>g+=`<line x1="${f[0]}" y1="${f[1]}" x2="${f[2]}" y2="${f[3]}" stroke="#2a6f97" stroke-width=".06" stroke-dasharray=".7 .2 .1 .2"/>`);
+  const n=P.length;let A=0;for(let i=0;i<n;i++){const q=P[i],r=P[(i+1)%n];A+=q[0]*r[1]-r[0]*q[1]}const sg=A>0?1:-1;
+  for(let i=0;i<n;i++){const q=P[i],r=P[(i+1)%n],dx=r[0]-q[0],dy=r[1]-q[1],l=Math.hypot(dx,dy);if(l<2.5)continue;
+   const nx=sg>0?dy/l:-dy/l,ny=sg>0?-dx/l:dx/l,mx=(q[0]+r[0])/2-nx*.7,my=(q[1]+r[1])/2-ny*.7;let ang=Math.atan2(dy,dx)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
+   g+=`<text x="${mx.toFixed(2)}" y="${my.toFixed(2)}" transform="rotate(${ang.toFixed(1)} ${mx.toFixed(2)} ${my.toFixed(2)})" font-size=".6" text-anchor="middle" dominant-baseline="central" fill="#2a6f97">${f1(l)}</text>`}
+  const cx=(fb.x0+fb.x1)/2,cy=(fb.y0+fb.y1)/2,ow=b.x1-b.x0,oh=b.y1-b.y0;
+  g+=`<text x="${cx}" y="${cy}" font-size=".85" text-anchor="middle" fill="#222" font-weight="600">${p.name} ×${p.qty}</text>`;
+  g+=`<text x="${cx}" y="${cy+1.1}" font-size=".6" text-anchor="middle" fill="#c0392b">裁切 ${f1(ow)}×${f1(oh)}</text>`;
+  g+=`<text x="${cx}" y="${fb.y0-1.4}" font-size=".7" text-anchor="middle" fill="#222">↔ ${f1(fb.x1-fb.x0)}</text>`;
+  g+=`<text x="${fb.x0-1.4}" y="${cy}" font-size=".7" text-anchor="middle" fill="#222" transform="rotate(-90 ${fb.x0-1.4} ${cy})">↕ ${f1(fb.y1-fb.y0)}</text>`;
+  s+=g+'</g>'});
+ TW=Math.max(TW,10);const sz=real?`width="${TW}cm" height="${TH}cm"`:'';
+ $('#note').textContent=m.note+`（縫份 ${f1(a)} cm）`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" ${sz} viewBox="0 0 ${TW} ${TH}" font-family="-apple-system,PingFang TC,sans-serif"><rect width="${TW}" height="${TH}" fill="#fff"/>${s}</svg>`}
+function draw(){try{$('#out').innerHTML=build(false)}catch(e){$('#out').textContent='參數錯誤：'+e.message}save()}
+function fields(){const m=M[$('#model').value];$('#fields').innerHTML=m.f.map(([k,l,d])=>`<label>${l} (cm)<input id="f_${k}" type="number" inputmode="decimal" step="0.1" value="${d}"></label>`).join('');
+ $('#mode').innerHTML=m.modes.map((x,i)=>`<option value="${i}">${x}</option>`).join('');$('#mw').style.display=m.modes.length>1?'':'none';
+ document.querySelectorAll('#fields input').forEach(i=>i.oninput=draw)}
+function save(){try{const o={model:$('#model').value,t:$('#t').value,fin:$('#fin').value,ov:$('#ov').value,v:{}};document.querySelectorAll('#fields input').forEach(i=>o.v[i.id]=i.value);localStorage.setItem('lp1',JSON.stringify(o))}catch(e){}}
+function load(){try{const o=JSON.parse(localStorage.getItem('lp1'));if(!o||!M[o.model])return;$('#model').value=o.model;fields();$('#t').value=o.t;$('#fin').value=o.fin;$('#ov').value=o.ov;for(const k in o.v){const e=document.getElementById(k);if(e)e.value=o.v[k]}}catch(e){}}
+$('#model').innerHTML=Object.entries(M).map(([k,m])=>`<option value="${k}">${m.n}</option>`).join('');
+$('#fin').innerHTML=Object.entries(FIN).map(([k,f])=>`<option value="${k}">${f[0]}</option>`).join('');
+fields();load();
+$('#model').onchange=()=>{fields();draw()};['#mode','#t','#fin','#ov'].forEach(s=>$(s).oninput=draw);
+$('#dl').onclick=async()=>{const blob=new Blob([build(true)],{type:'image/svg+xml'}),name=M[$('#model').value].n+'.svg';
+ try{const f=new File([blob],name,{type:'image/svg+xml'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()};
+$('#pr').onclick=()=>{$('#out').innerHTML=build(true);window.print();draw()};
+draw();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
