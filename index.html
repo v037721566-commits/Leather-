@@ -25,21 +25,36 @@ button{font-size:15px;padding:10px 14px;border:0;border-radius:10px;background:v
 .info{font-size:13px;color:var(--mu);margin:8px 0}
 .full{grid-column:1/-1}
 #out g[data-i]{cursor:pointer}#md{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:9;padding:calc(env(safe-area-inset-top) + 12px) 12px 12px;overflow:auto}#md .box{background:#fff;border-radius:12px;padding:10px;max-width:700px;margin:auto}#md button{margin-top:8px}#v3 svg{width:100%;max-height:260px;background:#fff;border-radius:12px;border:1px solid var(--bd)}@media print{body *{visibility:hidden}#out,#out *{visibility:visible}#out{position:absolute;left:0;top:0}}
+
+body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);font-size:18px}
+main{padding:0;max-width:900px}
+#top{position:sticky;top:0;z-index:5;height:50vh;height:50dvh;background:var(--bg);border-bottom:2px solid var(--ac);padding-top:env(safe-area-inset-top);display:flex;flex-direction:column}
+#inp{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.pg{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;padding:6px 14px;box-sizing:border-box}
+.pg h2{font-size:19px;margin:2px 0 8px;color:var(--ac)}
+.pg label{font-size:16px}.pg select,.pg input{font-size:21px;padding:11px 10px;margin-top:4px}
+.pg button{font-size:19px;padding:12px 16px;margin-bottom:8px}
+#dots{text-align:center;height:18px;line-height:18px}#dots i{display:inline-block;width:8px;height:8px;border-radius:4px;background:var(--bd);margin:0 5px}#dots i.on{background:var(--ac)}
+#cmp{padding:12px}#pc{margin-top:12px}#v3 img{cursor:pointer;width:100%;border-radius:12px;display:block}
+@media(orientation:landscape) and (max-height:600px){#top,#v3c{display:none}#cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;height:100vh;height:100dvh;padding:6px;box-sizing:border-box}#out,#pc{height:100%;overflow:auto;margin:0}#v3{height:100%}#v3 img{width:100%;height:100%;object-fit:contain;background:var(--card)}}
 </style></head><body><main>
-<h1>🧵 皮包分解圖</h1>
-<div class="card"><div class="g">
+<div id="top">
+<div id="inp">
+<section class="pg"><h2>① 包型與材料</h2><div class="g">
 <label class="full">包型<select id="model"></select></label>
 <label class="full" id="mw">圖面<select id="mode"></select></label>
-<span id="fields" class="g full" style="display:contents"></span>
 <label>皮革厚度 (mm)<input id="t" type="number" inputmode="decimal" step="0.1" value="1.5"></label>
 <label>收邊方式<select id="fin"></select></label>
-<label class="full">縫份 cm（空白＝自動：<span id="auto"></span>）<input id="ov" type="number" inputmode="decimal" step="0.1" placeholder="自動"></label>
-</div></div>
-<div class="card"><button id="dl">下載 SVG (1:1)</button><button id="pr">列印</button>
-<div class="info">實線＝完成線　紅虛線＝裁切線（含縫份）　藍點線＝折線　數字單位 cm。下載/列印的 SVG 為 1:1 實際尺寸。</div></div>
-<div id="out"></div>
-<div class="info">點圖上的皮片可放大單片檢視。</div><div class="card"><b>成品參考照片</b><div id="v3"></div><div class="info" id="v3c"></div></div>
-<div class="info" id="note"></div><div id="md"><div class="box"><div id="mdsvg"></div><button id="mdx">關閉</button></div></div>
+<label class="full">縫份 cm（空白＝自動 <span id="auto"></span>）<input id="ov" type="number" inputmode="decimal" step="0.1" placeholder="自動"></label>
+</div></section>
+<section class="pg"><h2>② 尺寸 (cm)</h2><div id="fields" class="g"></div></section>
+<section class="pg"><h2>③ 輸出與說明</h2><button id="dl">下載 SVG (1:1)</button><button id="pr">列印</button>
+<div class="info">實線＝完成線　紅虛線＝裁切線（含縫份）　藍點線＝折線。點圖上皮片可放大單片。橫放手機＝版型與照片左右對照。</div><div class="info" id="note"></div><div class="info">版本 v7</div><button id="rf">強制更新到最新版</button></section>
+</div>
+<div id="dots"><i class="on"></i><i></i><i></i></div>
+</div>
+<div id="cmp"><div id="out"></div><div id="pc"><div id="v3"></div><div class="info" id="v3c"></div></div></div>
+<div id="md"><div class="box"><div id="mdsvg"></div><button id="mdx">關閉</button></div></div>
 </main>
 <script>
 const $=s=>document.querySelector(s);
@@ -130,7 +145,7 @@ ph:v=>({p:R(v.W,v.Hf+2),T:2.5,a:'x'}),
 hobo:v=>({p:[[0,0],[.5*v.W,0],[.58*v.W,.6*v.H],[-.08*v.W,.6*v.H]],T:14,a:'x'}),
 air:v=>({p:R(v.W*.55,v.B*.45),T:3,a:'x'}),
 roll:v=>({cyl:1,L:v.W,r:4})};
-function render3d(){const k0=$('#model').value;$('#v3').innerHTML=`<img src="photos/${k0}.jpg" alt="參考照片" style="width:100%;border-radius:12px;display:block">`;$('#v3c').textContent='參考照片';return;try{const k=$('#model').value,v={};M[k].f.forEach(([q])=>v[q]=parseFloat($('#f_'+q).value)||0);const d=D3[k](v);let body='',pts=[];
+function render3d(){const k0=$('#model').value;$('#v3').innerHTML=`<img src="photos/${k0}.jpg" alt="參考照片" style="width:100%;border-radius:12px;display:block">`;$('#v3c').textContent='點照片可看原始完整照片';return;try{const k=$('#model').value,v={};M[k].f.forEach(([q])=>v[q]=parseFloat($('#f_'+q).value)||0);const d=D3[k](v);let body='',pts=[];
 if(d.cyl){const{L,r}=d;body=`<rect x="0" y="${-2*r}" width="${L}" height="${2*r}" fill="#c99a6a"/><ellipse cx="0" cy="${-r}" rx="${r*.4}" ry="${r}" fill="#a87a4e"/><ellipse cx="${L}" cy="${-r}" rx="${r*.4}" ry="${r}" fill="#e6c9a3" stroke="#222" stroke-width=".15"/><rect x="${L*.3}" y="${-2*r}" width="2" height="${2*r}" fill="#a87a4e" opacity=".6"/>`;pts=[[-r*.4,-2*r],[L+r*.4,0]];$('#v3c').textContent=`捲起示意：長 ${L} cm，直徑約 ${2*r} cm`}
 else{const m=(u,h,t)=>d.a=='x'?[u,h,t]:[t,h,u],n=d.p.length,V0=d.p.map(([u,h])=>m(u,h,0)),V1=d.p.map(([u,h])=>m(u,h,d.T));
 let F=[V0,V1];for(let i=0;i<n;i++){const j=(i+1)%n;F.push([V0[i],V0[j],V1[j],V1[i]])}if(d.faces)F=d.faces;
@@ -143,6 +158,8 @@ body+=`<path d="${path(q)}" fill="${col}" stroke="#222" stroke-width=".15" strok
 const bx=bb(d.p),W=d.a=='x'?bx.x1-bx.x0:d.T;$('#v3c').textContent='示意圖（斜視），非精確比例。外觀約：'+(d.a=='x'?`${f1(bx.x1-bx.x0)}×${f1(d.T)}×${f1(bx.y1-bx.y0)}`:`${f1(d.T)}×${f1(bx.x1-bx.x0)}×${f1(bx.y1-bx.y0)}`)+' cm（長×寬×高）'}
 const b=bb(pts),mg=Math.max(b.x1-b.x0,b.y1-b.y0)*.06;$('#v3').innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x0-mg} ${b.y0-mg} ${b.x1-b.x0+2*mg} ${b.y1-b.y0+2*mg}">${body}</svg>`}catch(e){$('#v3').textContent=''}}
 $('#out').onclick=e=>{const g=e.target.closest('g[data-i]');if(!g)return;$('#mdsvg').innerHTML=build(false,+g.dataset.i);$('#md').style.display='block';build(false)};
+$('#v3').onclick=()=>{$('#mdsvg').innerHTML=`<img src="photos/${$('#model').value}_full.jpg" style="width:100%;display:block;border-radius:8px">`;$('#md').style.display='block'};
+$('#rf').onclick=async()=>{try{const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)));const g=await navigator.serviceWorker.getRegistrations();await Promise.all(g.map(x=>x.unregister()))}catch(e){}location.reload()};
 $('#mdx').onclick=()=>{$('#md').style.display='none'};
 const ci=(r,n=36)=>Array.from({length:n},(_,i)=>{const t=i*2*Math.PI/n;return[r+r*Math.cos(t),r+r*Math.sin(t)]});
 Object.assign(M,{
@@ -214,6 +231,7 @@ $('#dl').onclick=async()=>{const blob=new Blob([build(true)],{type:'image/svg+xm
  try{const f=new File([blob],name,{type:'image/svg+xml'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()};
 $('#pr').onclick=()=>{$('#out').innerHTML=build(true);window.print();draw()};
+(function(){const i=$('#inp'),d=document.querySelectorAll('#dots i');i.addEventListener('scroll',()=>{const n=Math.round(i.scrollLeft/i.clientWidth);d.forEach((x,k)=>x.classList.toggle('on',k==n))})})();
 draw();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
