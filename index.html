@@ -12,7 +12,7 @@
 :root{--bg:#f6f1ea;--card:#fff;--tx:#2b2118;--mu:#7a6a5a;--ac:#8a5a34;--bd:#ddd0c0}
 @media(prefers-color-scheme:dark){:root{--bg:#1c1713;--card:#2a231d;--tx:#f1e8dc;--mu:#b5a592;--ac:#d09560;--bd:#44392f}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,"PingFang TC",sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.4 -apple-system,"PingFang TC",sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 main{max-width:900px;margin:auto;padding:12px}
 h1{font-size:20px;margin:6px 0 10px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
@@ -38,7 +38,7 @@ button{font-size:15px;padding:10px 14px;border:0;border-radius:10px;background:v
 <div class="card"><button id="dl">下載 SVG (1:1)</button><button id="pr">列印</button>
 <div class="info">實線＝完成線　紅虛線＝裁切線（含縫份）　藍點線＝折線　數字單位 cm。下載/列印的 SVG 為 1:1 實際尺寸。</div></div>
 <div id="out"></div>
-<div class="info">點圖上的皮片可放大單片檢視。</div><div class="card"><b>立體示意</b><div id="v3"></div><div class="info" id="v3c"></div></div>
+<div class="info">點圖上的皮片可放大單片檢視。</div><div class="card"><b>成品參考照片</b><div id="v3"></div><div class="info" id="v3c"></div></div>
 <div class="info" id="note"></div><div id="md"><div class="box"><div id="mdsvg"></div><button id="mdx">關閉</button></div></div>
 </main>
 <script>
@@ -91,23 +91,24 @@ function build(real,only){
  const m=M[$('#model').value],v={};m.f.forEach(([k],i)=>v[k]=parseFloat($('#f_'+k).value)||0);
  const ov=parseFloat($('#ov').value),a=isNaN(ov)?allow():ov;$('#auto').textContent=f1(allow());
  const pcs=m.build(v,+$('#mode').value).map(p=>{const P=clean(p.pts);return{...p,P,O:off(P,a)}});
- const pad=3,cells=pcs.map(p=>{const b=bb(p.O);return{p,b,w:b.x1-b.x0+2*pad,h:b.y1-b.y0+2*pad}});
+ const pad=4,cells=pcs.map(p=>{const b=bb(p.O);return{p,b,w:b.x1-b.x0+2*pad,h:b.y1-b.y0+2*pad}});
  const maxW=Math.max(45,...cells.map(c=>c.w));let x=0,y=0,rh=0,TW=0,s='';
  cells.forEach(c=>{if(x>0&&x+c.w>maxW){x=0;y+=rh;rh=0}c.x=x;c.y=y;x+=c.w;rh=Math.max(rh,c.h);TW=Math.max(TW,x)});
  let TH=y+rh;if(only!=null){const c=cells[only];c.x=0;c.y=0;TW=c.w;TH=c.h}
+ const u=real?1.2:Math.min(2.2,Math.max(1.2,TW/36));
  cells.forEach((c,i)=>{if(only!=null&&i!=only)return;const{p,b}=c,P=p.P,fb=bb(P),tx=c.x+pad-b.x0,ty=c.y+pad-b.y0;let g=`<g data-i="${i}" transform="translate(${tx.toFixed(3)} ${ty.toFixed(3)})">`;
   g+=`<path d="${path(p.O)}" fill="none" stroke="#c0392b" stroke-width=".06" stroke-dasharray=".4 .25"/>`;
   g+=`<path d="${path(P)}" fill="#f3e6d3" fill-opacity=".5" stroke="#222" stroke-width=".08"/>`;
   p.folds.forEach(f=>g+=`<line x1="${f[0]}" y1="${f[1]}" x2="${f[2]}" y2="${f[3]}" stroke="#2a6f97" stroke-width=".06" stroke-dasharray=".7 .2 .1 .2"/>`);
   const n=P.length;let A=0;for(let i=0;i<n;i++){const q=P[i],r=P[(i+1)%n];A+=q[0]*r[1]-r[0]*q[1]}const sg=A>0?1:-1;
-  for(let i=0;i<n;i++){const q=P[i],r=P[(i+1)%n],dx=r[0]-q[0],dy=r[1]-q[1],l=Math.hypot(dx,dy);if(l<2.5)continue;
-   const nx=sg>0?dy/l:-dy/l,ny=sg>0?-dx/l:dx/l,mx=(q[0]+r[0])/2-nx*.7,my=(q[1]+r[1])/2-ny*.7;let ang=Math.atan2(dy,dx)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
-   g+=`<text x="${mx.toFixed(2)}" y="${my.toFixed(2)}" transform="rotate(${ang.toFixed(1)} ${mx.toFixed(2)} ${my.toFixed(2)})" font-size=".6" text-anchor="middle" dominant-baseline="central" fill="#2a6f97">${f1(l)}</text>`}
+  for(let i=0;i<n;i++){const q=P[i],r=P[(i+1)%n],dx=r[0]-q[0],dy=r[1]-q[1],l=Math.hypot(dx,dy);if(l<3)continue;
+   const nx=sg>0?dy/l:-dy/l,ny=sg>0?-dx/l:dx/l,mx=(q[0]+r[0])/2-nx*.8*u,my=(q[1]+r[1])/2-ny*.8*u;let ang=Math.atan2(dy,dx)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
+   g+=`<text x="${mx.toFixed(2)}" y="${my.toFixed(2)}" transform="rotate(${ang.toFixed(1)} ${mx.toFixed(2)} ${my.toFixed(2)})" font-size="${(.95*u).toFixed(2)}" text-anchor="middle" dominant-baseline="central" fill="#2a6f97">${f1(l)}</text>`}
   const cx=(fb.x0+fb.x1)/2,cy=(fb.y0+fb.y1)/2,ow=b.x1-b.x0,oh=b.y1-b.y0;
-  g+=`<text x="${cx}" y="${cy}" font-size=".85" text-anchor="middle" fill="#222" font-weight="600">${p.name} ×${p.qty}</text>`;
-  g+=`<text x="${cx}" y="${cy+1.1}" font-size=".6" text-anchor="middle" fill="#c0392b">裁切 ${f1(ow)}×${f1(oh)}</text>`;
-  g+=`<text x="${cx}" y="${fb.y0-1.4}" font-size=".7" text-anchor="middle" fill="#222">↔ ${f1(fb.x1-fb.x0)}</text>`;
-  g+=`<text x="${fb.x0-1.4}" y="${cy}" font-size=".7" text-anchor="middle" fill="#222" transform="rotate(-90 ${fb.x0-1.4} ${cy})">↕ ${f1(fb.y1-fb.y0)}</text>`;
+  g+=`<text x="${cx}" y="${cy}" font-size="${(1.3*u).toFixed(2)}" text-anchor="middle" fill="#222" font-weight="600">${p.name} ×${p.qty}</text>`;
+  g+=`<text x="${cx}" y="${cy+1.6*u}" font-size="${(.95*u).toFixed(2)}" text-anchor="middle" fill="#c0392b">裁切 ${f1(ow)}×${f1(oh)}</text>`;
+  g+=`<text x="${cx}" y="${fb.y0-1.6*u}" font-size="${(1.05*u).toFixed(2)}" text-anchor="middle" fill="#222">↔ ${f1(fb.x1-fb.x0)}</text>`;
+  g+=`<text x="${fb.x0-1.6*u}" y="${cy}" font-size="${(1.05*u).toFixed(2)}" text-anchor="middle" fill="#222" transform="rotate(-90 ${fb.x0-1.6*u} ${cy})">↕ ${f1(fb.y1-fb.y0)}</text>`;
   s+=g+'</g>'});
  TW=only!=null?TW:Math.max(TW,10);const sz=real?`width="${TW}cm" height="${TH}cm"`:'';
  $('#note').textContent=m.note+`（縫份 ${f1(a)} cm）`;
@@ -129,7 +130,7 @@ ph:v=>({p:R(v.W,v.Hf+2),T:2.5,a:'x'}),
 hobo:v=>({p:[[0,0],[.5*v.W,0],[.58*v.W,.6*v.H],[-.08*v.W,.6*v.H]],T:14,a:'x'}),
 air:v=>({p:R(v.W*.55,v.B*.45),T:3,a:'x'}),
 roll:v=>({cyl:1,L:v.W,r:4})};
-function render3d(){try{const k=$('#model').value,v={};M[k].f.forEach(([q])=>v[q]=parseFloat($('#f_'+q).value)||0);const d=D3[k](v);let body='',pts=[];
+function render3d(){const k0=$('#model').value;$('#v3').innerHTML=`<img src="photos/${k0}.jpg" alt="參考照片" style="width:100%;border-radius:12px;display:block">`;$('#v3c').textContent='參考照片';return;try{const k=$('#model').value,v={};M[k].f.forEach(([q])=>v[q]=parseFloat($('#f_'+q).value)||0);const d=D3[k](v);let body='',pts=[];
 if(d.cyl){const{L,r}=d;body=`<rect x="0" y="${-2*r}" width="${L}" height="${2*r}" fill="#c99a6a"/><ellipse cx="0" cy="${-r}" rx="${r*.4}" ry="${r}" fill="#a87a4e"/><ellipse cx="${L}" cy="${-r}" rx="${r*.4}" ry="${r}" fill="#e6c9a3" stroke="#222" stroke-width=".15"/><rect x="${L*.3}" y="${-2*r}" width="2" height="${2*r}" fill="#a87a4e" opacity=".6"/>`;pts=[[-r*.4,-2*r],[L+r*.4,0]];$('#v3c').textContent=`捲起示意：長 ${L} cm，直徑約 ${2*r} cm`}
 else{const m=(u,h,t)=>d.a=='x'?[u,h,t]:[t,h,u],n=d.p.length,V0=d.p.map(([u,h])=>m(u,h,0)),V1=d.p.map(([u,h])=>m(u,h,d.T));
 let F=[V0,V1];for(let i=0;i<n;i++){const j=(i+1)%n;F.push([V0[i],V0[j],V1[j],V1[i]])}if(d.faces)F=d.faces;
