@@ -132,8 +132,8 @@ roll:v=>({cyl:1,L:v.W,r:4})};
 function render3d(){try{const k=$('#model').value,v={};M[k].f.forEach(([q])=>v[q]=parseFloat($('#f_'+q).value)||0);const d=D3[k](v);let body='',pts=[];
 if(d.cyl){const{L,r}=d;body=`<rect x="0" y="${-2*r}" width="${L}" height="${2*r}" fill="#c99a6a"/><ellipse cx="0" cy="${-r}" rx="${r*.4}" ry="${r}" fill="#a87a4e"/><ellipse cx="${L}" cy="${-r}" rx="${r*.4}" ry="${r}" fill="#e6c9a3" stroke="#222" stroke-width=".15"/><rect x="${L*.3}" y="${-2*r}" width="2" height="${2*r}" fill="#a87a4e" opacity=".6"/>`;pts=[[-r*.4,-2*r],[L+r*.4,0]];$('#v3c').textContent=`捲起示意：長 ${L} cm，直徑約 ${2*r} cm`}
 else{const m=(u,h,t)=>d.a=='x'?[u,h,t]:[t,h,u],n=d.p.length,V0=d.p.map(([u,h])=>m(u,h,0)),V1=d.p.map(([u,h])=>m(u,h,d.T));
-const F=[V0,V1];for(let i=0;i<n;i++){const j=(i+1)%n;F.push([V0[i],V0[j],V1[j],V1[i]])}
-const all=V0.concat(V1),C=[0,1,2].map(i=>all.reduce((a,p)=>a+p[i],0)/all.length),vd=[.5,.35,-1];
+let F=[V0,V1];for(let i=0;i<n;i++){const j=(i+1)%n;F.push([V0[i],V0[j],V1[j],V1[i]])}if(d.faces)F=d.faces;
+const all=[].concat(...F),C=[0,1,2].map(i=>all.reduce((a,p)=>a+p[i],0)/all.length),vd=[.5,.35,-1];
 const sub=(a,b)=>a.map((x,i)=>x-b[i]),P=p=>[p[0]+.5*p[2],-p[1]-.35*p[2]];
 F.forEach(f=>{const a=sub(f[1],f[0]),b=sub(f[2],f[0]);let nn=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];const fc=[0,1,2].map(i=>f.reduce((s,p)=>s+p[i],0)/f.length);
 if(nn.reduce((s,x,i)=>s+x*(fc[i]-C[i]),0)<0)nn=nn.map(x=>-x);if(nn.reduce((s,x,i)=>s+x*vd[i],0)<=1e-6)return;
@@ -143,6 +143,68 @@ const bx=bb(d.p),W=d.a=='x'?bx.x1-bx.x0:d.T;$('#v3c').textContent='示意圖（�
 const b=bb(pts),mg=Math.max(b.x1-b.x0,b.y1-b.y0)*.06;$('#v3').innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x0-mg} ${b.y0-mg} ${b.x1-b.x0+2*mg} ${b.y1-b.y0+2*mg}">${body}</svg>`}catch(e){$('#v3').textContent=''}}
 $('#out').onclick=e=>{const g=e.target.closest('g[data-i]');if(!g)return;$('#mdsvg').innerHTML=build(false,+g.dataset.i);$('#md').style.display='block';build(false)};
 $('#mdx').onclick=()=>{$('#md').style.display='none'};
+const ci=(r,n=36)=>Array.from({length:n},(_,i)=>{const t=i*2*Math.PI/n;return[r+r*Math.cos(t),r+r*Math.sin(t)]});
+Object.assign(M,{
+tote:{n:'托特包(缺口提把)',f:[['W','後片寬',40],['H','高',30],['Wf','前片寬',32],['nw','缺口寬',16],['d','缺口深',6],['HL','提把長',60],['HW','提把寬',2.5]],modes:['拆片'],note:'前片缺口在右側；提把 2 條，鉚釘固定。',
+build(v){const{W,H,Wf,nw,d,HL,HW}=v,r=Math.min(d,nw/2),x0=(W-nw)/2,a=Wf-nw;
+return[pc('前片',1,[[0,0],[a,0],[a,d-r],...arc(a+r,d-r,r,180,90),[Wf,d],[Wf,H],[0,H]]),pc('後片',1,[[0,0],[x0,0],[x0,d-r],...arc(x0+r,d-r,r,180,90),...arc(x0+nw-r,d-r,r,90,0),[x0+nw,0],[W,0],[W,H],[0,H]]),pc('提把',2,rr(HL,HW))]}},
+cross:{n:'十字方底袋',f:[['S','正方邊長',42],['c','角缺方',14],['CL','束繩長',55]],modes:['一體成型'],note:'四個角缺方的邊兩兩對縫，形成方底；袋口可做束口。',
+build(v){const{S,c,CL}=v;return[pc('一體成型',1,[[c,0],[S-c,0],[S-c,c],[S,c],[S,S-c],[S-c,S-c],[S-c,S],[c,S],[c,S-c],[0,S-c],[0,c],[c,c]],[[c,c,S-c,c],[c,S-c,S-c,S-c],[c,c,c,S-c],[S-c,c,S-c,S-c]]),pc('束繩',1,rr(CL,.6))]}},
+bkt:{n:'束口水桶包',f:[['L','身片長',70],['H','身片高',30],['D','底圓直徑',20],['Bw','底圈寬',6],['SL','背帶長',130],['SW','背帶寬',3]],modes:['拆片'],note:'身片捲成圓筒，與底圓、底圈縫合；口袋 18×14。',
+build(v){const{L,H,D,Bw,SL,SW}=v;return[pc('身片',1,rr(L,H)),pc('底圓',1,ci(D/2)),pc('底圈',1,rr(L,Bw)),pc('吊耳',1,rr(30,5)),pc('口袋',1,rr(18,14)),pc('背帶',1,rr(SL,SW))]}},
+rb:{n:'圓底桶包',f:[['W','身片寬(袋口)',42],['H','身片高',28],['D','底圓直徑',26]],modes:['拆片'],note:'身片 2 片縫成環，與底圓縫合。',
+build(v){const{W,H,D}=v;return[pc('身片',2,rr(W,H)),pc('底圓',1,ci(D/2))]}},
+shell:{n:'貝殼拉鍊包',f:[['A','側圓片寬',9.5],['Z','中段寬',6],['H','高',16],['n','拉鍊端缺口',3]],modes:['一體成型'],note:'中段為底部；缺口處放拉鍊端。',
+build(v){const{A,Z,H,n}=v,R=Math.min(A,H/2),W2=2*A+Z;return[pc('一體成型',1,[...arc(R,R,R,180,270),[A,0],[A,n],[A+Z,n],[A+Z,0],...arc(W2-R,R,R,270,360),...arc(W2-R,H-R,R,0,90),[A+Z,H],[A+Z,H-n],[A,H-n],[A,H],...arc(R,H-R,R,90,180)],[[A,0,A,H],[A+Z,0,A+Z,H]])]}},
+slant:{n:'斜拉鍊盥洗包',f:[['T','頂寬',22],['S','兩側展開',10],['Hs','展開段高',10],['Hl','下段高',10]],modes:['一體成型'],note:'斜向拉鍊裝在頂面；下段與展開部縫合成盒形。',
+build(v){const{T,S,Hs,Hl}=v;return[pc('一體成型',1,[[S,0],[S+T,0],[2*S+T,Hs],[S+T,Hs],[S+T,Hs+Hl],[S,Hs+Hl],[S,Hs],[0,Hs]])]}},
+mini:{n:'迷你後背零錢包',f:[['W','寬',8],['H','高',10],['D','側寬',4],['SL','側條長',18],['LL','吊耳長',15],['LW','吊耳寬',1.5]],modes:['拆片'],note:'前後片上緣為半圓。',
+build(v){const{W,H,D,SL,LL,LW}=v;return[pc('前後片',2,rr(W,H,[W/2,W/2,0,0])),pc('側條',1,rr(D,SL)),pc('吊耳',1,rr(LL,LW))]}},
+lunch:{n:'手提便當袋',f:[['W','前後片寬',21.5],['H','高',30],['D','側寬',12]],modes:['拆片'],note:'前後片上方開 8×2.5 橢圓提把孔。',
+build(v){const{W,H,D}=v;return[pc('前後片',2,rr(W,H,[0,0,1.5,1.5])),pc('側片',2,rr(D,H)),pc('底片',1,rr(W,D,1.5))]}},
+bpk:{n:'翻蓋後背包',f:[['W','身片寬',30],['H','身片高',42],['D','側寬',12],['Fw','蓋寬',18],['Fh','蓋高',14],['SL','肩帶長',42],['SW','肩帶寬',5]],modes:['拆片'],note:'側片與底片縫成環。',
+build(v){const{W,H,D,Fw,Fh,SL,SW}=v;return[pc('身片',2,rr(W,H)),pc('蓋',1,rr(Fw,Fh,[6,6,0,0])),pc('底片',1,rr(W,D)),pc('側片',2,rr(D,H)),pc('肩帶',2,rr(SW,SL))]}},
+zbk:{n:'拉鍊桶包(X倍率)',f:[['X','基準 X',15]],modes:['一體成型'],note:'依比例：寬 2X、全長 6X；背帶 1/4X 寬。',
+build(v){const X=v.X;return[pc('一體成型',1,[[0,0],[2*X,0],[2*X,2.5*X],[1.5*X,2.5*X],[1.5*X,3.5*X],[2*X,3.5*X],[2*X,6*X],[0,6*X],[0,3.5*X],[.5*X,3.5*X],[.5*X,2.5*X],[0,2.5*X]],[[0,2.5*X,2*X,2.5*X],[0,3.5*X,2*X,3.5*X]]),pc('背帶',2,rr(6*X,X/4))]}}
+});
+Object.assign(D3,{
+tote:v=>({p:[[0,0],[v.W,0],[v.W-3,v.H],[3,v.H]],T:12,a:'x'}),
+cross:v=>({p:R(v.c,v.c),T:v.c,a:'x'}),
+bkt:v=>({p:[[0,0],[v.D*1.15,0],[v.D*1.15-1.5,v.H*.9],[1.5,v.H*.9]],T:v.D,a:'x'}),
+rb:v=>({p:[[0,0],[v.W/2,0],[v.W/2-3,v.H],[3,v.H]],T:v.W/2,a:'x'}),
+shell:v=>({p:R(v.A*1.8,v.H*.6),T:v.Z,a:'x'}),
+slant:v=>({p:R(v.T,v.Hl),T:v.S,a:'x'}),
+mini:v=>({p:R(v.W,v.H),T:v.D,a:'x'}),
+lunch:v=>({p:R(v.W,v.H*.9),T:v.D,a:'x'}),
+bpk:v=>({p:R(v.W,v.H),T:v.D,a:'x'}),
+zbk:v=>({p:[[0,0],[2*v.X,0],[1.5*v.X,2.5*v.X],[.5*v.X,2.5*v.X]].map(([x,y])=>[x,2.5*v.X-y]),T:v.X,a:'x'})});
+
+const ei=(a,b,n=40)=>Array.from({length:n},(_,i)=>{const t=i*2*Math.PI/n;return[a+a*Math.cos(t),b+b*Math.sin(t)]});
+Object.assign(M,{
+rnd:{n:'圓餅包',f:[['D','圓直徑',22],['G','側寬(厚)',8],['pw','口袋寬',12],['ph','口袋高',16],['SL','背帶長',100],['SW','背帶寬',4]],modes:['拆片'],note:'側條長度＝圓周 π×直徑，自動計算；拉鍊裝在側條。',
+build(v){const{D,G,pw,ph,SL,SW}=v;return[pc('前後圓片',2,ci(D/2)),pc('側條',1,rr(Math.PI*D,G)),pc('口袋',1,rr(pw,ph,[0,0,2,2])),pc('口袋蓋',1,rr(pw,4,[0,0,1.5,1.5])),pc('背帶',1,rr(SL,SW,SW/2)),pc('提把',1,rr(30,5)),pc('吊耳',2,rr(5,3))]}},
+sad:{n:'半圓馬鞍側背包',f:[['W','片寬',25],['H','片高',20],['L','側條長',70],['E','側條端寬',5],['Dm','側條中寬',10],['pw','口袋寬',18],['ph','口袋高',12]],modes:['拆片'],note:'側條中間較寬、兩端較窄；拉鍊條 L×5。',
+build(v){const{W,H,L,E,Dm,pw,ph}=v;return[pc('前後片',2,rr(W,H,[0,0,W*.45,W*.45])),pc('側條',1,[[0,0],[L/4,-(Dm-E)/4],[L/2,-(Dm-E)/2],[3*L/4,-(Dm-E)/4],[L,0],[L,E],[3*L/4,E+(Dm-E)/4],[L/2,E+(Dm-E)/2],[L/4,E+(Dm-E)/4],[0,E]]),pc('拉鍊條',1,rr(L,5)),pc('內口袋',1,rr(pw,ph))]}},
+bos:{n:'波士頓包',f:[['L','拉鍊長',28],['Dp','上下片寬',14],['e','耳片寬',8],['eh','耳片高',11],['ZL','拉鍊側條長',43],['ZW','側條寬',6],['HL','提把長',44],['HW','提把寬',3]],modes:['拆片'],note:'上下片兩側「耳片」與側條縫合，拉鍊縫在中間；提把 2 條。',
+build(v){const{L,Dp,e,eh,ZL,ZW,HL,HW}=v,a=(Dp-eh)/2;return[pc('上下片',2,[[0,0],[L,0],[L,a],[L+e,a],[L+e,a+eh],[L,a+eh],[L,Dp],[0,Dp],[0,a+eh],[-e,a+eh],[-e,a],[0,a]]),pc('拉鍊側條',2,[[0,ZW/2],[ZW/2,0],[ZL-ZW/2,0],[ZL,ZW/2],[ZL-ZW/2,ZW],[ZW/2,ZW]]),pc('提把',2,rr(HL,HW)),pc('提把座',2,rr(6,2,1))]}},
+pyr:{n:'三角錐包',f:[['S','底方邊',10],['Ls','斜邊',10]],modes:['一體成型'],note:'四角錐：中央方形為底，四片三角形合攏；拉鍊裝在一條稜上。',
+build(v){const{S,Ls}=v,h=Math.sqrt(Math.max(Ls*Ls-S*S/4,.1));return[pc('一體成型',1,[[0,0],[S/2,-h],[S,0],[S+h,S/2],[S,S],[S/2,S+h],[0,S],[-h,S/2]],[[0,0,S,0],[S,0,S,S],[S,S,0,S],[0,S,0,0]])]}},
+oval:{n:'圓扁手提包',f:[['W','寬',21],['H','高',19],['D','側寬',7],['HL','提把長',36],['HW','提把寬',2.5]],modes:['拆片'],note:'前後為橢圓；側條長度＝橢圓周長，自動計算。',
+build(v){const{W,H,D,HL,HW}=v,a=W/2,b=H/2,P=Math.PI*(3*(a+b)-Math.sqrt((3*a+b)*(a+3*b)));return[pc('前後片',2,ei(a,b)),pc('側條',1,rr(P,D)),pc('提把',2,rr(HL,HW))]}},
+trap:{n:'梯形拉鍊側背包',f:[['Lt','總長',44],['H','高(厚)',22],['rise','斜升',3.3],['Nw','拉鍊缺口寬',6],['nd','缺口深',3]],modes:['一體成型'],note:'高 22 為大包、14 為小包；缺口處為拉鍊端。',
+build(v){const{Lt,H,rise,Nw,nd}=v,x=(Lt-Nw)/2;return[pc('一體成型',1,[[0,rise],[x,0],[x,nd],[x+Nw,nd],[x+Nw,0],[Lt,rise],[Lt,H-rise],[x+Nw,H],[x+Nw,H-nd],[x,H-nd],[x,H],[0,H-rise]])]}},
+wal:{n:'翻蓋短夾',f:[['W','寬',10.3],['H','本體高(含扣舌)',10],['Hb','前片高',7],['tw','扣舌寬',4],['t','扣舌高',3]],modes:['拆片'],note:'扣舌穿過前片的扣帶；另有 3.7×0.6 小條。',
+build(v){const{W,H,Hb,tw,t}=v,a=(W-tw)/2;return[pc('本體',1,[[0,t],[a,t],[a,0],[a+tw,0],[a+tw,t],[W,t],[W,H],[0,H]]),pc('前片',1,rr(W,Hb,[0,0,1.5,1.5])),pc('扣舌',1,rr(tw,t+1,[tw/2,tw/2,0,0])),pc('扣帶',1,rr(3.7,.6))]}}
+});
+Object.assign(D3,{
+rnd:v=>({p:ci(v.D/2,12),T:v.G,a:'x'}),
+sad:v=>({p:[[0,0],[v.W,0],[v.W*.9,v.H*.6],[v.W*.7,v.H*.9],[v.W*.3,v.H*.9],[v.W*.1,v.H*.6]],T:v.Dm*.8,a:'x'}),
+bos:v=>({p:R(v.L*1.07,v.eh+5),T:v.Dp,a:'x'}),
+pyr:v=>{const S=v.S,ph=Math.sqrt(Math.max(v.Ls*v.Ls-S*S/2,.1)),B=[[0,0,0],[S,0,0],[S,0,S],[0,0,S]],A=[S/2,ph,S/2];return{p:R(S,ph),T:S,a:'x',faces:[B,[B[0],B[1],A],[B[1],B[2],A],[B[2],B[3],A],[B[3],B[0],A]]}},
+oval:v=>({p:ei(v.W/2,v.H/2,14),T:v.D,a:'x'}),
+trap:v=>({p:[[0,0],[v.Lt*.45,0],[v.Lt*.38,v.H*.75],[v.Lt*.07,v.H*.75]],T:v.H*.4,a:'x'}),
+wal:v=>({p:R(v.W,v.Hb+1),T:1.5,a:'x'})});
+
 $('#model').innerHTML=Object.entries(M).map(([k,m])=>`<option value="${k}">${m.n}</option>`).join('');
 $('#fin').innerHTML=Object.entries(FIN).map(([k,f])=>`<option value="${k}">${f[0]}</option>`).join('');
 fields();load();
