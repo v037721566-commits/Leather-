@@ -37,7 +37,7 @@ main{padding:0;max-width:900px}
 #dots{text-align:center;height:18px;line-height:18px}#dots i{display:inline-block;width:8px;height:8px;border-radius:4px;background:var(--bd);margin:0 5px}#dots i.on{background:var(--ac)}
 #cmp{padding:12px}#pc{margin-top:12px}#v3 img{cursor:pointer;width:100%;border-radius:12px;display:block}
 @media(orientation:landscape) and (max-height:600px){#top,#v3c{display:none}#cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;height:100vh;height:100dvh;padding:6px;box-sizing:border-box}#out,#pc{height:100%;overflow:auto;margin:0}#v3{height:100%}#v3 img{width:100%;height:100%;object-fit:contain;background:var(--card)}}
-#ed{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:10;padding:calc(env(safe-area-inset-top) + 12px) 12px 12px;overflow:auto}#ed .box{background:#fff;color:#222;border-radius:12px;padding:12px;max-width:700px;margin:auto}#ed label{color:#555;font-size:16px}#ed input,#ed select{background:#fff;color:#222;font-size:18px;padding:9px;border:1px solid #ccc}#ed .er{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;border-bottom:1px solid #ddd;padding:8px 0}#ed .er .n,#ed .er .s{grid-column:span 2}#ed .er .x{background:#b03a2e;padding:6px}#ed button{font-size:17px;padding:10px 14px}</style></head><body><main>
+#ed{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:10;padding:calc(env(safe-area-inset-top) + 12px) 12px 12px;overflow:auto}#ed .box{background:#fff;color:#222;border-radius:12px;padding:12px;max-width:700px;margin:auto}#ed label{color:#555;font-size:16px}#ed input,#ed select{background:#fff;color:#222;font-size:18px;padding:9px;border:1px solid #ccc}#ed .er{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;border-bottom:1px solid #ddd;padding:8px 0}#ed .er .n,#ed .er .s{grid-column:span 2}#ed .er .x{background:#b03a2e;padding:6px}#ed button{font-size:17px;padding:10px 14px}.rz{display:none}@media(orientation:landscape) and (max-height:600px){#cmp{grid-template-rows:100%}.pw{position:relative;height:100%;min-height:0;overflow:hidden}#out,#pc{overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}.rz{display:block;position:absolute;top:6px;right:6px;width:44px;height:44px;border-radius:22px;font-size:22px;padding:0;margin:0;opacity:.85;z-index:3}}</style></head><body><main>
 <div id="top">
 <div id="inp">
 <section class="pg"><h2>① 包型與材料</h2><div class="g">
@@ -49,11 +49,11 @@ main{padding:0;max-width:900px}
 <div style="margin-top:12px"><button id="nbtn">＋新增包型</button><button id="ebtn" style="display:none">編輯自訂包型</button></div></section>
 <section class="pg"><h2>② 尺寸 (cm)</h2><div id="fields" class="g"></div></section>
 <section class="pg"><h2>③ 輸出與說明</h2><button id="dl">下載 SVG (1:1)</button><button id="pr">列印</button>
-<div class="info">實線＝完成線　紅虛線＝裁切線（含縫份）　藍點線＝折線。點圖上皮片可放大單片。橫放手機＝版型與照片左右對照。</div><div class="info" id="note"></div><div class="info">版本 v8</div><button id="rf">強制更新到最新版</button></section>
+<div class="info">實線＝完成線　紅虛線＝裁切線（含縫份）　藍點線＝折線。點圖上皮片可放大單片。橫放手機＝版型與照片左右對照。</div><div class="info" id="note"></div><div class="info">版本 v9</div><button id="rf">強制更新到最新版</button></section>
 </div>
 <div id="dots"><i class="on"></i><i></i><i></i></div>
 </div>
-<div id="cmp"><div id="out"></div><div id="pc"><div id="v3"></div><div class="info" id="v3c"></div></div></div>
+<div id="cmp"><div class="pw"><div id="out"></div><button class="rz" data-p="out">⟲</button></div><div class="pw"><div id="pc"><div id="v3"></div><div class="info" id="v3c"></div></div><button class="rz" data-p="pc">⟲</button></div></div>
 <div id="ed"><div class="box"><h2 id="edt">新增包型</h2><label>名稱<input id="edn"></label><label>成品照片（選填）<input id="edp" type="file" accept="image/*"></label><div class="info">每一列＝一種皮片。矩形：寬×高；圓角矩形：第三格填圓角；圓：寬填直徑；梯形：寬＝上寬、第三格＝下寬；拱形：上緣為半圓。</div><div id="edr"></div><button id="eda">＋加一片</button><div style="margin-top:10px"><button id="eds">儲存</button><button id="edc" style="background:#777">取消</button><button id="edd" style="background:#b03a2e">刪除</button></div></div></div>
 <div id="md"><div class="box"><div id="mdsvg"></div><button id="mdx">關閉</button></div></div>
 </main>
@@ -129,7 +129,7 @@ function build(real,only){
  TW=only!=null?TW:Math.max(TW,10);const sz=real?`width="${TW}cm" height="${TH}cm"`:'';
  $('#note').textContent=m.note+`（縫份 ${f1(a)} cm）`;
  return `<svg xmlns="http://www.w3.org/2000/svg" ${sz} viewBox="0 0 ${TW} ${TH}" font-family="-apple-system,PingFang TC,sans-serif"><rect width="${TW}" height="${TH}" fill="#fff"/>${s}</svg>`}
-function draw(){try{$('#out').innerHTML=build(false);render3d()}catch(e){$('#out').textContent='參數錯誤：'+e.message}save()}
+function draw(){try{$('#out').innerHTML=build(false);render3d();pzApply('out');pzApply('pc')}catch(e){$('#out').textContent='參數錯誤：'+e.message}save()}
 function fields(){const m=M[$('#model').value];$('#ebtn').style.display=$('#model').value.slice(0,2)=='c_'?'':'none';$('#fields').innerHTML=m.f.map(([k,l,d])=>`<label>${l} (cm)<input id="f_${k}" type="number" inputmode="decimal" step="0.1" value="${d}"></label>`).join('');
  $('#mode').innerHTML=m.modes.map((x,i)=>`<option value="${i}">${x}</option>`).join('');$('#mw').style.display=m.modes.length>1?'':'none';
  document.querySelectorAll('#fields input').forEach(i=>i.oninput=draw)}
@@ -259,12 +259,34 @@ $('#edd').onclick=()=>{if(!confirm('刪除這個自訂包型？'))return;CU=CU.f
 listModels();
 $('#fin').innerHTML=Object.entries(FIN).map(([k,f])=>`<option value="${k}">${f[0]}</option>`).join('');
 fields();load();
-$('#model').onchange=()=>{fields();draw()};['#mode','#t','#fin','#ov'].forEach(s=>$(s).oninput=draw);
+$('#model').onchange=()=>{fields();pzReset('out');pzReset('pc');draw()};['#mode','#t','#fin','#ov'].forEach(s=>$(s).oninput=draw);
 $('#dl').onclick=async()=>{const blob=new Blob([build(true)],{type:'image/svg+xml'}),name=M[$('#model').value].n+'.svg';
  try{const f=new File([blob],name,{type:'image/svg+xml'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()};
 $('#pr').onclick=()=>{$('#out').innerHTML=build(true);window.print();draw()};
 (function(){const i=$('#inp'),d=document.querySelectorAll('#dots i');i.addEventListener('scroll',()=>{const n=Math.round(i.scrollLeft/i.clientWidth);d.forEach((x,k)=>x.classList.toggle('on',k==n))})})();
+const LS=()=>matchMedia('(orientation:landscape) and (max-height:600px)').matches;
+const PZ={out:{s:1,x:0,y:0},pc:{s:1,x:0,y:0}};
+const PH={out:'#out',pc:'#pc'},PE={out:()=>$('#out').firstElementChild,pc:()=>$('#v3').firstElementChild};
+function pzApply(id){const h=$(PH[id]),el=PE[id]();if(!el)return;if(!LS()){el.style.transform='';return}const st=PZ[id],pw=h.clientWidth,ph=h.clientHeight,cw=el.offsetWidth*st.s,ch=el.offsetHeight*st.s;
+ st.x=cw<=pw?0:Math.min(0,Math.max(pw-cw,st.x));st.y=ch<=ph?0:Math.min(0,Math.max(ph-ch,st.y));el.style.transformOrigin='0 0';el.style.transform=`translate(${st.x}px,${st.y}px) scale(${st.s})`}
+function pzReset(id){Object.assign(PZ[id],{s:1,x:0,y:0});pzApply(id)}
+function pzBind(id){const h=$(PH[id]);let m=null;const pts=e=>[...e.touches].map(t=>[t.clientX,t.clientY]);
+ const base=e=>({p0:pts(e),st:{...PZ[id]}});
+ h.addEventListener('touchstart',e=>{if(LS())m=base(e)},{passive:true});
+ h.addEventListener('touchmove',e=>{if(!LS()||!m)return;e.preventDefault();const st=PZ[id],p=pts(e),r=h.getBoundingClientRect();
+  if(p.length!=m.p0.length){m=base(e);return}
+  if(p.length==1){st.x=m.st.x+p[0][0]-m.p0[0][0];st.y=m.st.y+p[0][1]-m.p0[0][1]}
+  else if(p.length>=2){const d0=Math.hypot(m.p0[0][0]-m.p0[1][0],m.p0[0][1]-m.p0[1][1])||1,d=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]),s=Math.min(8,Math.max(1,m.st.s*d/d0)),
+   a=[(m.p0[0][0]+m.p0[1][0])/2-r.left,(m.p0[0][1]+m.p0[1][1])/2-r.top],b=[(p[0][0]+p[1][0])/2-r.left,(p[0][1]+p[1][1])/2-r.top];
+   st.s=s;st.x=b[0]-(a[0]-m.st.x)*s/m.st.s;st.y=b[1]-(a[1]-m.st.y)*s/m.st.s}
+  pzApply(id)},{passive:false});
+ h.addEventListener('touchend',e=>{m=e.touches.length?base(e):null},{passive:true})}
+pzBind('out');pzBind('pc');
+document.querySelectorAll('.rz').forEach(b=>b.onclick=()=>pzReset(b.dataset.p));
+$('#v3').addEventListener('load',()=>pzApply('pc'),true);
+addEventListener('resize',()=>{pzApply('out');pzApply('pc')});addEventListener('orientationchange',()=>setTimeout(()=>{pzApply('out');pzApply('pc')},300));
+
 draw();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
