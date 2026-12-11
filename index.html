@@ -46,16 +46,16 @@ main{padding:0;max-width:900px}
 <label>皮革厚度 (mm)<input id="t" type="number" inputmode="decimal" step="0.1" value="1.5"></label>
 <label>收邊方式<select id="fin"></select></label>
 <label class="full">縫份 cm（空白＝自動 <span id="auto"></span>）<input id="ov" type="number" inputmode="decimal" step="0.1" placeholder="自動"></label>
-<div style="margin-top:12px"><button id="nbtn">＋新增包型</button><button id="ebtn" style="display:none">編輯自訂包型</button></div></section>
+<div style="margin-top:12px"><button id="nbtn">＋新增包型</button><button id="ebtn" style="display:none">編輯自訂包型</button></div><div style="margin-top:8px"><button id="xbtn">匯出自訂包型</button><button id="ibtn">匯入</button><input id="ifile" type="file" accept=".json,application/json" hidden></div></section>
 <section class="pg"><h2>② 尺寸 (cm)</h2><div id="fields" class="g"></div></section>
 <section class="pg"><h2>③ 輸出與說明</h2><button id="dl">下載 SVG (1:1)</button><button id="pr">列印</button>
-<div class="info">實線＝完成線　紅虛線＝裁切線（含縫份）　藍點線＝折線。點圖上皮片可放大單片。橫放手機＝版型與照片左右對照。</div><div class="info" id="note"></div><div class="info">版本 v11</div><button id="rf">強制更新到最新版</button></section>
+<div class="info">實線＝完成線　紅虛線＝裁切線（含縫份）　藍點線＝折線。點圖上皮片可放大單片。橫放手機＝版型與照片左右對照。</div><div class="info" id="note"></div><div class="info">版本 v12</div><button id="rf">強制更新到最新版</button></section>
 </div>
 <div id="dots"><i class="on"></i><i></i><i></i></div>
 </div>
 <div id="cmp"><div class="pw"><div id="out"><div class="zc" id="zo"></div></div><button class="rz" data-p="out">⟲</button></div><div class="pw"><div id="pc"><div class="zc" id="zp"><div id="v3"></div><div class="info" id="v3c"></div></div></div><button class="rz" data-p="pc">⟲</button></div></div>
 <div id="ed"><div class="box"><h2 id="edt">新增包型</h2><label>名稱<input id="edn"></label><label>成品照片（選填）<input id="edp" type="file" accept="image/*"></label><div class="info">每一列＝一種皮片。矩形：寬×高；圓角矩形：第三格填圓角；圓：寬填直徑；梯形：寬＝上寬、第三格＝下寬；拱形：上緣為半圓。</div><div id="edr"></div><button id="eda">＋加一片</button><div style="margin-top:10px"><button id="eds">儲存</button><button id="edc" style="background:#777">取消</button><button id="edd" style="background:#b03a2e">刪除</button></div></div></div>
-<div id="md"><div class="box"><div id="mdsvg"></div><button id="mdx">關閉</button></div></div>
+<div id="md"><div class="box"><div id="mdsvg"></div><button id="mdr" style="background:#777">還原大小</button><button id="mdx">關閉</button></div></div>
 </main>
 <script>
 const $=s=>document.querySelector(s);
@@ -147,7 +147,7 @@ hobo:v=>({p:[[0,0],[.5*v.W,0],[.58*v.W,.6*v.H],[-.08*v.W,.6*v.H]],T:14,a:'x'}),
 air:v=>({p:R(v.W*.55,v.B*.45),T:3,a:'x'}),
 roll:v=>({cyl:1,L:v.W,r:4})};
 function psrc(full){const k=$('#model').value;if(k.slice(0,2)=='c_'){const c=CU.find(x=>'c_'+x.id==k);return c&&c.photo||''}return 'photos/'+k+(full?'_full':'')+'.jpg'}
-function render3d(){const q=psrc(0);$('#v3').innerHTML=q?`<img src="${q}" alt="參考照片" style="width:100%;border-radius:12px;display:block">`:'<div class="info">（無照片：編輯自訂包型可加入）</div>';$('#v3c').textContent=q?'點照片可看原始完整照片':'';return;try{const k=$('#model').value,v={};M[k].f.forEach(([q])=>v[q]=parseFloat($('#f_'+q).value)||0);const d=D3[k](v);let body='',pts=[];
+function render3d(){const q=psrc(LS()?1:0);$('#v3').innerHTML=q?`<img src="${q}" alt="參考照片" style="width:100%;border-radius:12px;display:block">`:'<div class="info">（無照片：編輯自訂包型可加入）</div>';$('#v3c').textContent=q?'點照片可看原始完整照片':'';return;try{const k=$('#model').value,v={};M[k].f.forEach(([q])=>v[q]=parseFloat($('#f_'+q).value)||0);const d=D3[k](v);let body='',pts=[];
 if(d.cyl){const{L,r}=d;body=`<rect x="0" y="${-2*r}" width="${L}" height="${2*r}" fill="#c99a6a"/><ellipse cx="0" cy="${-r}" rx="${r*.4}" ry="${r}" fill="#a87a4e"/><ellipse cx="${L}" cy="${-r}" rx="${r*.4}" ry="${r}" fill="#e6c9a3" stroke="#222" stroke-width=".15"/><rect x="${L*.3}" y="${-2*r}" width="2" height="${2*r}" fill="#a87a4e" opacity=".6"/>`;pts=[[-r*.4,-2*r],[L+r*.4,0]];$('#v3c').textContent=`捲起示意：長 ${L} cm，直徑約 ${2*r} cm`}
 else{const m=(u,h,t)=>d.a=='x'?[u,h,t]:[t,h,u],n=d.p.length,V0=d.p.map(([u,h])=>m(u,h,0)),V1=d.p.map(([u,h])=>m(u,h,d.T));
 let F=[V0,V1];for(let i=0;i<n;i++){const j=(i+1)%n;F.push([V0[i],V0[j],V1[j],V1[i]])}if(d.faces)F=d.faces;
@@ -160,7 +160,8 @@ body+=`<path d="${path(q)}" fill="${col}" stroke="#222" stroke-width=".15" strok
 const bx=bb(d.p),W=d.a=='x'?bx.x1-bx.x0:d.T;$('#v3c').textContent='示意圖（斜視），非精確比例。外觀約：'+(d.a=='x'?`${f1(bx.x1-bx.x0)}×${f1(d.T)}×${f1(bx.y1-bx.y0)}`:`${f1(d.T)}×${f1(bx.x1-bx.x0)}×${f1(bx.y1-bx.y0)}`)+' cm（長×寬×高）'}
 const b=bb(pts),mg=Math.max(b.x1-b.x0,b.y1-b.y0)*.06;$('#v3').innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x0-mg} ${b.y0-mg} ${b.x1-b.x0+2*mg} ${b.y1-b.y0+2*mg}">${body}</svg>`}catch(e){$('#v3').textContent=''}}
 $('#out').onclick=e=>{const g=e.target.closest('g[data-i]');if(!g)return;$('#mdsvg').innerHTML=build(false,+g.dataset.i);$('#md').style.display='block';build(false)};
-$('#v3').onclick=()=>{const q=psrc(1);if(!q)return;$('#mdsvg').innerHTML=`<img src="${q}" style="width:100%;display:block;border-radius:8px">`;$('#md').style.display='block'};
+$('#v3').onclick=()=>{if(LS())return;const q=psrc(1);if(!q)return;Object.assign(PZ.md,{s:1,x:0,y:0});$('#mdsvg').innerHTML=`<div id="mdv" style="height:70vh;overflow:hidden;touch-action:none;border-radius:8px;background:#222"><div class="zc" id="mdi" style="width:100%"><img src="${q}" style="width:100%;display:block" onload="pzApply('md')"></div></div>`;pzBind('md');$('#md').style.display='block'};
+$('#mdr').onclick=()=>pzReset('md');
 $('#rf').onclick=async()=>{try{const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)));const g=await navigator.serviceWorker.getRegistrations();await Promise.all(g.map(x=>x.unregister()))}catch(e){}location.reload()};
 $('#mdx').onclick=()=>{$('#md').style.display='none'};
 const ci=(r,n=36)=>Array.from({length:n},(_,i)=>{const t=i*2*Math.PI/n;return[r+r*Math.cos(t),r+r*Math.sin(t)]});
@@ -266,15 +267,15 @@ $('#dl').onclick=async()=>{const blob=new Blob([build(true)],{type:'image/svg+xm
 $('#pr').onclick=()=>{$('#zo').innerHTML=build(true);window.print();draw()};
 (function(){const i=$('#inp'),d=document.querySelectorAll('#dots i');i.addEventListener('scroll',()=>{const n=Math.round(i.scrollLeft/i.clientWidth);d.forEach((x,k)=>x.classList.toggle('on',k==n))})})();
 const LS=()=>matchMedia('(orientation:landscape) and (max-height:600px)').matches;
-const PZ={out:{s:1,x:0,y:0},pc:{s:1,x:0,y:0}};
-const PH={out:'#out',pc:'#pc'},PE={out:()=>$('#zo'),pc:()=>$('#zp')};
-function pzApply(id){const h=$(PH[id]),el=PE[id]();if(!el)return;if(!LS()){el.style.transform='';return}const st=PZ[id],pw=h.clientWidth,ph=h.clientHeight,cw=el.offsetWidth*st.s,ch=el.offsetHeight*st.s;
+const PZ={out:{s:1,x:0,y:0},pc:{s:1,x:0,y:0},md:{s:1,x:0,y:0}};
+const PH={out:'#out',pc:'#pc',md:'#mdv'},PE={out:()=>$('#zo'),pc:()=>$('#zp'),md:()=>$('#mdi')};
+function pzApply(id){const h=$(PH[id]),el=PE[id]();if(!el)return;if(id!='md'&&!LS()){el.style.transform='';return}const st=PZ[id],pw=h.clientWidth,ph=h.clientHeight,cw=el.offsetWidth*st.s,ch=el.offsetHeight*st.s;
  st.x=cw<=pw?0:Math.min(0,Math.max(pw-cw,st.x));st.y=ch<=ph?0:Math.min(0,Math.max(ph-ch,st.y));el.style.transformOrigin='0 0';el.style.transform=`translate(${st.x}px,${st.y}px) scale(${st.s})`}
 function pzReset(id){Object.assign(PZ[id],{s:1,x:0,y:0});pzApply(id)}
 function pzBind(id){const h=$(PH[id]);let m=null;const pts=e=>[...e.touches].map(t=>[t.clientX,t.clientY]);
  const base=e=>({p0:pts(e),st:{...PZ[id]}});
- h.addEventListener('touchstart',e=>{if(LS())m=base(e)},{passive:true});
- h.addEventListener('touchmove',e=>{if(!LS()||!m)return;e.preventDefault();const st=PZ[id],p=pts(e),r=h.getBoundingClientRect();
+ h.addEventListener('touchstart',e=>{if(LS()||id=='md')m=base(e)},{passive:true});
+ h.addEventListener('touchmove',e=>{if((!LS()&&id!='md')||!m)return;e.preventDefault();const st=PZ[id],p=pts(e),r=h.getBoundingClientRect();
   if(p.length!=m.p0.length){m=base(e);return}
   if(p.length==1){st.x=m.st.x+p[0][0]-m.p0[0][0];st.y=m.st.y+p[0][1]-m.p0[0][1]}
   else if(p.length>=2){const d0=Math.hypot(m.p0[0][0]-m.p0[1][0],m.p0[0][1]-m.p0[1][1])||1,d=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]),s=Math.min(8,Math.max(1,m.st.s*d/d0)),
@@ -284,10 +285,15 @@ function pzBind(id){const h=$(PH[id]);let m=null;const pts=e=>[...e.touches].map
  h.addEventListener('touchend',e=>{m=e.touches.length?base(e):null},{passive:true})}
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('gesturechange',e=>e.preventDefault());
 pzBind('out');pzBind('pc');
+try{matchMedia('(orientation:landscape) and (max-height:600px)').addEventListener('change',()=>{render3d();pzReset('pc');pzReset('out')})}catch(e){}
 document.querySelectorAll('.rz').forEach(b=>b.onclick=()=>pzReset(b.dataset.p));
 $('#v3').addEventListener('load',()=>pzApply('pc'),true);
 addEventListener('resize',()=>{pzApply('out');pzApply('pc')});addEventListener('orientationchange',()=>setTimeout(()=>{pzApply('out');pzApply('pc')},300));
 
+async function expJSON(o,name){const blob=new Blob([JSON.stringify(o)],{type:'application/json'});try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
+$('#xbtn').onclick=()=>{const k=$('#model').value,l=k.slice(0,2)=='c_'?CU.filter(c=>'c_'+c.id==k):CU;if(!l.length){alert('尚無自訂包型可匯出');return}expJSON({lp:1,models:l},(l.length==1?l[0].name:'自訂包型全部')+'.leather.json')};
+$('#ibtn').onclick=()=>$('#ifile').click();
+$('#ifile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const o=JSON.parse(rd.result),l=o.models||[];if(!l.length)throw 0;l.forEach(c=>{if(!c.pieces||!c.name)return;c.id=c.id||Date.now().toString(36);const i=CU.findIndex(x=>x.id==c.id);if(i>=0)CU[i]=c;else CU.push(c)});saveCU();listModels('c_'+l[l.length-1].id);fields();draw();alert('已匯入 '+l.length+' 個包型')}catch(x){alert('檔案格式不正確')}};rd.readAsText(f);e.target.value=''};
 draw();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
