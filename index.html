@@ -42,6 +42,7 @@ main{padding:0;max-width:900px}
 <div id="inp">
 <section class="pg"><h2>① 包型與材料</h2><div class="g">
 <label class="full">包型<select id="model"></select></label>
+<label class="full">分解圖來源<select id="dsrc"><option value="orig">原始檔（照片中的分解圖）</option><option value="calc">計算繪製（可改尺寸／縫份）</option></select></label>
 <label class="full" id="mw">圖面<select id="mode"></select></label>
 <label>皮革厚度 (mm)<input id="t" type="number" inputmode="decimal" step="0.1" value="1.5"></label>
 <label>收邊方式<select id="fin"></select></label>
@@ -49,7 +50,7 @@ main{padding:0;max-width:900px}
 <div style="margin-top:12px"><button id="nbtn">＋新增包型</button><button id="ebtn" style="display:none">編輯自訂包型</button></div><div style="margin-top:8px"><button id="xbtn">匯出自訂包型</button><button id="ibtn">匯入</button><input id="ifile" type="file" accept=".json,application/json" hidden></div></section>
 <section class="pg"><h2>② 尺寸 (cm)</h2><div id="fields" class="g"></div></section>
 <section class="pg"><h2>③ 輸出與說明</h2><button id="dl">下載 SVG (1:1)</button><button id="pr">列印</button>
-<div class="info">實線＝完成線　紅虛線＝裁切線（含縫份）　藍點線＝折線。點圖上皮片可放大單片。橫放手機＝版型與照片左右對照。</div><div class="info" id="note"></div><div class="info">版本 v12</div><button id="rf">強制更新到最新版</button></section>
+<div class="info">實線＝完成線　紅虛線＝裁切線（含縫份）　藍點線＝折線。點圖上皮片可放大單片。橫放手機＝版型與照片左右對照。</div><div class="info" id="note"></div><div class="info">版本 v13</div><button id="rf">強制更新到最新版</button></section>
 </div>
 <div id="dots"><i class="on"></i><i></i><i></i></div>
 </div>
@@ -129,12 +130,12 @@ function build(real,only){
  TW=only!=null?TW:Math.max(TW,10);const sz=real?`width="${TW}cm" height="${TH}cm"`:'';
  $('#note').textContent=m.note+`（縫份 ${f1(a)} cm）`;
  return `<svg xmlns="http://www.w3.org/2000/svg" ${sz} viewBox="0 0 ${TW} ${TH}" font-family="-apple-system,PingFang TC,sans-serif"><rect width="${TW}" height="${TH}" fill="#fff"/>${s}</svg>`}
-function draw(){try{$('#zo').innerHTML=build(false);render3d();pzApply('out');pzApply('pc')}catch(e){$('#zo').textContent='參數錯誤：'+e.message}save()}
+function draw(){try{const k=$('#model').value,uo=$('#dsrc').value=='orig'&&k.slice(0,2)!='c_';if(uo){$('#zo').innerHTML=`<img src="photos/${k}_dg.jpg" style="width:100%;display:block" onload="pzApply('out')">`;$('#note').textContent=M[k].note+'（目前顯示原始檔；改尺寸／縫份請切換為「計算繪製」）'}else $('#zo').innerHTML=build(false);render3d();pzApply('out');pzApply('pc')}catch(e){$('#zo').textContent='參數錯誤：'+e.message}save()}
 function fields(){const m=M[$('#model').value];$('#ebtn').style.display=$('#model').value.slice(0,2)=='c_'?'':'none';$('#fields').innerHTML=m.f.map(([k,l,d])=>`<label>${l} (cm)<input id="f_${k}" type="number" inputmode="decimal" step="0.1" value="${d}"></label>`).join('');
  $('#mode').innerHTML=m.modes.map((x,i)=>`<option value="${i}">${x}</option>`).join('');$('#mw').style.display=m.modes.length>1?'':'none';
  document.querySelectorAll('#fields input').forEach(i=>i.oninput=draw)}
-function save(){try{const o={model:$('#model').value,t:$('#t').value,fin:$('#fin').value,ov:$('#ov').value,v:{}};document.querySelectorAll('#fields input').forEach(i=>o.v[i.id]=i.value);localStorage.setItem('lp1',JSON.stringify(o))}catch(e){}}
-function load(){try{const o=JSON.parse(localStorage.getItem('lp1'));if(!o||!M[o.model])return;$('#model').value=o.model;fields();$('#t').value=o.t;$('#fin').value=o.fin;$('#ov').value=o.ov;for(const k in o.v){const e=document.getElementById(k);if(e)e.value=o.v[k]}}catch(e){}}
+function save(){try{const o={d:$('#dsrc').value,model:$('#model').value,t:$('#t').value,fin:$('#fin').value,ov:$('#ov').value,v:{}};document.querySelectorAll('#fields input').forEach(i=>o.v[i.id]=i.value);localStorage.setItem('lp1',JSON.stringify(o))}catch(e){}}
+function load(){try{const o=JSON.parse(localStorage.getItem('lp1'));if(!o||!M[o.model])return;$('#model').value=o.model;fields();if(o.d)$('#dsrc').value=o.d;$('#t').value=o.t;$('#fin').value=o.fin;$('#ov').value=o.ov;for(const k in o.v){const e=document.getElementById(k);if(e)e.value=o.v[k]}}catch(e){}}
 
 const R=(w,h)=>[[0,0],[w,0],[w,h],[0,h]];
 const D3={
@@ -169,8 +170,6 @@ Object.assign(M,{
 tote:{n:'托特包(缺口提把)',f:[['W','後片寬',40],['H','高',30],['Wf','前片寬',32],['nw','缺口寬',16],['d','缺口深',6],['HL','提把長',60],['HW','提把寬',2.5]],modes:['拆片'],note:'前片缺口在右側；提把 2 條，鉚釘固定。',
 build(v){const{W,H,Wf,nw,d,HL,HW}=v,r=Math.min(d,nw/2),x0=(W-nw)/2,a=Wf-nw;
 return[pc('前片',1,[[0,0],[a,0],[a,d-r],...arc(a+r,d-r,r,180,90),[Wf,d],[Wf,H],[0,H]]),pc('後片',1,[[0,0],[x0,0],[x0,d-r],...arc(x0+r,d-r,r,180,90),...arc(x0+nw-r,d-r,r,90,0),[x0+nw,0],[W,0],[W,H],[0,H]]),pc('提把',2,rr(HL,HW))]}},
-cross:{n:'十字方底袋',f:[['S','正方邊長',42],['c','角缺方',14],['CL','束繩長',55]],modes:['一體成型'],note:'四個角缺方的邊兩兩對縫，形成方底；袋口可做束口。',
-build(v){const{S,c,CL}=v;return[pc('一體成型',1,[[c,0],[S-c,0],[S-c,c],[S,c],[S,S-c],[S-c,S-c],[S-c,S],[c,S],[c,S-c],[0,S-c],[0,c],[c,c]],[[c,c,S-c,c],[c,S-c,S-c,S-c],[c,c,c,S-c],[S-c,c,S-c,S-c]]),pc('束繩',1,rr(CL,.6))]}},
 bkt:{n:'束口水桶包',f:[['L','身片長',70],['H','身片高',30],['D','底圓直徑',20],['Bw','底圈寬',6],['SL','背帶長',130],['SW','背帶寬',3]],modes:['拆片'],note:'身片捲成圓筒，與底圓、底圈縫合；口袋 18×14。',
 build(v){const{L,H,D,Bw,SL,SW}=v;return[pc('身片',1,rr(L,H)),pc('底圓',1,ci(D/2)),pc('底圈',1,rr(L,Bw)),pc('吊耳',1,rr(30,5)),pc('口袋',1,rr(18,14)),pc('背帶',1,rr(SL,SW))]}},
 rb:{n:'圓底桶包',f:[['W','身片寬(袋口)',42],['H','身片高',28],['D','底圓直徑',26]],modes:['拆片'],note:'身片 2 片縫成環，與底圓縫合。',
@@ -181,8 +180,6 @@ slant:{n:'斜拉鍊盥洗包',f:[['T','頂寬',22],['S','兩側展開',10],['Hs'
 build(v){const{T,S,Hs,Hl}=v;return[pc('一體成型',1,[[S,0],[S+T,0],[2*S+T,Hs],[S+T,Hs],[S+T,Hs+Hl],[S,Hs+Hl],[S,Hs],[0,Hs]])]}},
 mini:{n:'迷你後背零錢包',f:[['W','寬',8],['H','高',10],['D','側寬',4],['SL','側條長',18],['LL','吊耳長',15],['LW','吊耳寬',1.5]],modes:['拆片'],note:'前後片上緣為半圓。',
 build(v){const{W,H,D,SL,LL,LW}=v;return[pc('前後片',2,rr(W,H,[W/2,W/2,0,0])),pc('側條',1,rr(D,SL)),pc('吊耳',1,rr(LL,LW))]}},
-lunch:{n:'手提便當袋',f:[['W','前後片寬',21.5],['H','高',30],['D','側寬',12]],modes:['拆片'],note:'前後片上方開 8×2.5 橢圓提把孔。',
-build(v){const{W,H,D}=v;return[pc('前後片',2,rr(W,H,[0,0,1.5,1.5])),pc('側片',2,rr(D,H)),pc('底片',1,rr(W,D,1.5))]}},
 bpk:{n:'翻蓋後背包',f:[['W','身片寬',30],['H','身片高',42],['D','側寬',12],['Fw','蓋寬',18],['Fh','蓋高',14],['SL','肩帶長',42],['SW','肩帶寬',5]],modes:['拆片'],note:'側片與底片縫成環。',
 build(v){const{W,H,D,Fw,Fh,SL,SW}=v;return[pc('身片',2,rr(W,H)),pc('蓋',1,rr(Fw,Fh,[6,6,0,0])),pc('底片',1,rr(W,D)),pc('側片',2,rr(D,H)),pc('肩帶',2,rr(SW,SL))]}},
 zbk:{n:'拉鍊桶包(X倍率)',f:[['X','基準 X',15]],modes:['一體成型'],note:'依比例：寬 2X、全長 6X；背帶 1/4X 寬。',
@@ -233,10 +230,6 @@ hat:{n:'漁夫帽',f:[['C','頭圍',56],['Dt','帽頂直徑',17],['Hc','帽身�
 build(v){const{C,Dt,Hc,Bw}=v,Ct=Math.PI*Dt,out=[pc('帽頂',1,ci(Dt/2))];if(C>Ct+.2){const th=(C-Ct)/Hc,r1=Ct/th,dg=th*180/Math.PI;out.push(pc('帽身',1,sec(r1,r1+Hc,90-dg/2,90+dg/2)))}else out.push(pc('帽身',1,rr(Ct,Hc)));const ri=C/(2*Math.PI);out.push(pc('帽簷(半環)',4,sec(ri,ri+Bw,0,180)));return out}},
 kiss:{n:'口金包',f:[['fw','口金寬',12],['H','高',13],['sh','肩寬(單邊)',4],['fl','下擺外擴(單邊)',2]],modes:['拆片'],note:'前後片相同；口金嵌入上緣。',
 build(v){const{fw,H,sh,fl}=v;return[pc('前後片',2,[[0,0],[fw,0],...arc(fw,sh,sh,270,360),[fw+sh+fl,H],[-sh-fl,H],...arc(0,sh,sh,180,270)])]}},
-arc:{n:'弧形底大托特',f:[['W','寬',55],['H','高',35],['Dc','圓環片直徑',17]],modes:['拆片'],note:'上緣兩側各約 18 cm，中間接圓環提把。',
-build(v){const{W,H,Dc}=v,p=[];for(let i=0;i<=40;i++){const t=Math.PI*i/40;p.push([W/2+W/2*Math.cos(t),H*Math.sin(t)])}return[pc('身片',2,p),pc('圓環片',2,ci(Dc/2))]}},
-pil:{n:'圓環把抱枕包',f:[['W','寬',58],['H','高',37],['r','底角圓弧',12.5],['Hc','穿環布條高',11]],modes:['拆片'],note:'身片 4 片（面＋裡）；上緣縫褶穿木圓環。',
-build(v){const{W,H,r,Hc}=v;return[pc('身片',4,rr(W,H,[0,0,r,r])),pc('穿環布條',2,rr(W,Hc))]}},
 hex:{n:'六角形側背包',f:[['W','最寬',42],['H','高',34],['Bw','底寬',32],['a','上緣單邊',10],['nd','V缺口深',5],['ys','最寬處高',19],['Ds','側寬',14],['HL','提把長',70],['HW','提把寬',4]],modes:['拆片'],note:'前後片為六角形，上緣中央 V 形缺口。',
 build(v){const{W,H,Bw,a,nd,ys,Ds,HL,HW}=v;return[pc('前後片',2,[[a,0],[W/2,nd],[W-a,0],[W,ys],[(W+Bw)/2,H],[(W-Bw)/2,H],[0,ys]]),pc('側片',2,rr(Ds,H)),pc('底片',1,rr(Bw,Ds)),pc('提把',2,rr(HL,HW))]}},
 frm:{n:'方框斜背小包',f:[['W','單面寬',15],['H','高',15],['g','中央連接寬',.5],['nd','弧形缺口深',4.1]],modes:['一體成型'],note:'前後連成一片，沿中央對折縫合；缺口處為折邊。',
@@ -260,7 +253,7 @@ $('#edd').onclick=()=>{if(!confirm('刪除這個自訂包型？'))return;CU=CU.f
 listModels();
 $('#fin').innerHTML=Object.entries(FIN).map(([k,f])=>`<option value="${k}">${f[0]}</option>`).join('');
 fields();load();
-$('#model').onchange=()=>{fields();pzReset('out');pzReset('pc');draw()};['#mode','#t','#fin','#ov'].forEach(s=>$(s).oninput=draw);
+$('#model').onchange=()=>{fields();pzReset('out');pzReset('pc');draw()};['#mode','#t','#fin','#ov','#dsrc'].forEach(s=>$(s).oninput=draw);
 $('#dl').onclick=async()=>{const blob=new Blob([build(true)],{type:'image/svg+xml'}),name=M[$('#model').value].n+'.svg';
  try{const f=new File([blob],name,{type:'image/svg+xml'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()};
