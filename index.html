@@ -50,7 +50,7 @@ main{padding:0;max-width:900px}
 <div style="margin-top:12px"><button id="nbtn">＋新增包型</button><button id="ebtn" style="display:none">編輯自訂包型</button></div><div style="margin-top:8px"><button id="xbtn">匯出自訂包型</button><button id="ibtn">匯入</button><input id="ifile" type="file" accept=".json,application/json" hidden></div></section>
 <section class="pg"><h2>② 尺寸 (cm)</h2><div id="fields" class="g"></div></section>
 <section class="pg"><h2>③ 輸出與說明</h2><button id="dl">下載 SVG (1:1)</button><button id="pr">列印</button>
-<div class="info">實線＝完成線　紅虛線＝裁切線（含縫份）　藍點線＝折線。點圖上皮片可放大單片。橫放手機＝版型與照片左右對照。</div><div class="info" id="note"></div><div class="info">版本 v18</div><button id="rf">強制更新到最新版</button></section>
+<div class="info">實線＝完成線　紅虛線＝裁切線（含縫份）　藍點線＝折線。點圖上皮片可放大單片。橫放手機＝版型與照片左右對照。</div><div class="info" id="note"></div><div class="info">版本 v19</div><button id="rf">強制更新到最新版</button></section>
 </div>
 <div id="dots"><i class="on"></i><i></i><i></i></div>
 </div>
@@ -206,13 +206,13 @@ rnd:{n:'圓餅包',f:[['D','圓直徑',22],['G','側寬(厚)',8],['pw','口袋�
 build(v){const{D,G,pw,ph,SL,SW}=v;return[pc('前後圓片',2,ci(D/2)),pc('側條',1,rr(Math.PI*D,G)),pc('口袋',1,rr(pw,ph,[0,0,2,2])),pc('口袋蓋',1,rr(pw,4,[0,0,1.5,1.5])),pc('背帶',1,rr(SL,SW,SW/2)),pc('提把',1,rr(30,5)),pc('吊耳',2,rr(5,3))]}},
 sad:{n:'半圓馬鞍側背包',f:[['W','片寬',25],['H','片高',20],['L','側條長',70],['E','側條端寬',5],['Dm','側條中寬',10],['pw','口袋寬',18],['ph','口袋高',12]],modes:['拆片'],note:'側條中間較寬、兩端較窄；拉鍊條 L×5。',
 build(v){const{W,H,L,E,Dm,pw,ph}=v;return[pc('前後片',2,rr(W,H,[0,0,W*.45,W*.45])),pc('側條',1,[[0,0],[L/4,-(Dm-E)/4],[L/2,-(Dm-E)/2],[3*L/4,-(Dm-E)/4],[L,0],[L,E],[3*L/4,E+(Dm-E)/4],[L/2,E+(Dm-E)/2],[L/4,E+(Dm-E)/4],[0,E]]),pc('拉鍊條',1,rr(L,5)),pc('內口袋',1,rr(pw,ph))]}},
-bos:{n:'波士頓包',f:[['L','成品長',30],['Dp','底深',14],['H','成品高',16],['w1','上段寬',13],['w2','中段寬',17],['w3','下段寬',15],['e','耳片伸出',8],['eh','耳片高',11],['ZL','拉鍊側條長',43],['ZW','側條寬',6],['HL','提把長',44],['HW','提把寬',3]],modes:['拆片'],note:'依照片版型：上下片全長＝高×2＋底深（46cm），上段13／中段17／下段15cm漸變寬，兩側圓耳片；拉鍊側條兩端尖頭，提把2條。',
+bos:{n:'波士頓包',f:[['L','成品長',30],['Dp','底深',14],['H','成品高',16],['w1','上段寬',13],['w2','中段寬',17],['w3','下段寬',15],['e','耳片伸出',8],['eh','耳片高',11],['ZL','拉鍊側條長',43],['ZW','側條寬',6],['HL','提把長',44],['HW','提把寬',3]],modes:['拆片'],note:'依照片版型：上下片全長＝高×2＋底深（46cm），上段13／中段17／下段15cm漸變寬，兩側圓耳片；拉鍊側條兩端尖頭；提把為直角長條（44×3）2條，提把座（6×2）兩頭圓。',
 build(v){const{L,Dp,H,w1,w2,w3,e,eh,ZL,ZW,HL,HW}=v,T=2*H+Dp,cy=H+Dp/2;
 const prof=[[0,w1],[.14*T,w1*.9],[.3*T,w2*.96],[H,w2],[H+Dp,w2],[.72*T,w3*1.02],[.88*T,w3*.96],[T,w3]];
 const ear=[];for(let i=0;i<=6;i++){const t=-Math.PI/2+i*Math.PI/6;ear.push([w2/2+e*Math.cos(t),cy+eh/2*Math.sin(t)])}
 const right=[...prof.filter(q=>q[0]<cy-eh/2).map(q=>[q[1]/2,q[0]]),...ear,...prof.filter(q=>q[0]>cy+eh/2).map(q=>[q[1]/2,q[0]])];
 const main=fillet([...right,...right.slice().reverse().map(q=>[-q[0],q[1]])],.7);
-return[pc('上下片（含耳片）',2,main,[[-w2/2,H,w2/2,H],[-w2/2,H+Dp,w2/2,H+Dp]]),pc('拉鍊側條',2,fillet([[0,ZW/2],[5,0],[ZL-5,0],[ZL,ZW/2],[ZL-5,ZW],[5,ZW]],[.4,.8,.8,.4,.8,.8])),pc('提把',2,rr(HL,HW,HW/2)),pc('提把座',4,rr(6,2,1))]} }
+return[pc('上下片（含耳片）',2,main,[[-w2/2,H,w2/2,H],[-w2/2,H+Dp,w2/2,H+Dp]]),pc('拉鍊側條',2,fillet([[0,ZW/2],[5,0],[ZL-5,0],[ZL,ZW/2],[ZL-5,ZW],[5,ZW]],[.4,.8,.8,.4,.8,.8])),pc('提把',2,rr(HL,HW)),pc('提把座',4,rr(6,2,1))]} }
 ,
 pyr:{n:'三角錐包',f:[['S','底方邊',10],['Ls','斜邊',10]],modes:['一體成型'],note:'四角錐：中央方形為底，四片三角形合攏；拉鍊裝在一條稜上。',
 build(v){const{S,Ls}=v,h=Math.sqrt(Math.max(Ls*Ls-S*S/4,.1));return[pc('一體成型',1,[[0,0],[S/2,-h],[S,0],[S+h,S/2],[S,S],[S/2,S+h],[0,S],[-h,S/2]],[[0,0,S,0],[S,0,S,S],[S,S,0,S],[0,S,0,0]])]}},
