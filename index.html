@@ -47,10 +47,10 @@ main{padding:0;max-width:900px}
 <label>皮革厚度 (mm)<input id="t" type="number" inputmode="decimal" step="0.1" value="1.5"></label>
 <label>收邊方式<select id="fin"></select></label>
 <label class="full">縫份 cm（空白＝自動 <span id="auto"></span>）<input id="ov" type="number" inputmode="decimal" step="0.1" placeholder="自動"></label>
-<div style="margin-top:12px"><button id="nbtn">＋新增包型</button><button id="ebtn" style="display:none">編輯自訂包型</button></div><div style="margin-top:8px"><button id="xbtn">匯出自訂包型</button><button id="ibtn">匯入</button><input id="ifile" type="file" accept=".json,application/json" hidden></div></section>
+<div style="margin-top:12px"><button id="nbtn">＋新增包型</button><button id="ebtn" style="display:none">編輯自訂包型</button></div><div style="margin-top:8px"><button id="xbtn">匯出自訂包型</button><button id="ibtn">匯入</button><input id="ifile" type="file" accept=".json,application/json" hidden></div><div style="margin-top:8px"><button id="pnxbtn">匯出皮片筆記</button><button id="pnibtn">匯入皮片筆記</button><input id="pnifile" type="file" accept=".json,application/json" hidden></div></section>
 <section class="pg"><h2>② 尺寸 (cm)</h2><div id="fields" class="g"></div></section>
 <section class="pg"><h2>③ 輸出與說明</h2><button id="pr">列印</button>
-<div class="info">「皮片筆記」可依皮片分片存入自己做的筆記圖片，點圖片可放大。橫放手機＝筆記與照片左右對照。</div><div class="info" id="note"></div><div class="info">版本 v21</div><button id="rf">強制更新到最新版</button></section>
+<div class="info">「皮片筆記」可依皮片分片存入自己做的筆記圖片，點圖片可放大。橫放手機＝筆記與照片左右對照。</div><div class="info" id="note"></div><div class="info">版本 v22</div><button id="rf">強制更新到最新版</button></section>
 </div>
 <div id="dots"><i class="on"></i><i></i><i></i></div>
 </div>
@@ -334,6 +334,41 @@ async function expJSON(o,name){const blob=new Blob([JSON.stringify(o)],{type:'ap
 $('#xbtn').onclick=()=>{const k=$('#model').value,l=k.slice(0,2)=='c_'?CU.filter(c=>'c_'+c.id==k):CU;if(!l.length){alert('尚無自訂包型可匯出');return}expJSON({lp:1,models:l},(l.length==1?l[0].name:'自訂包型全部')+'.leather.json')};
 $('#ibtn').onclick=()=>$('#ifile').click();
 $('#ifile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const o=JSON.parse(rd.result),l=o.models||[];if(!l.length)throw 0;l.forEach(c=>{if(!c.pieces||!c.name)return;c.id=c.id||Date.now().toString(36);const i=CU.findIndex(x=>x.id==c.id);if(i>=0)CU[i]=c;else CU.push(c)});saveCU();listModels('c_'+l[l.length-1].id);fields();draw();alert('已匯入 '+l.length+' 個包型')}catch(x){alert('檔案格式不正確')}};rd.readAsText(f);e.target.value=''};
+
+$('#pnxbtn').onclick=async()=>{
+ const total=Object.values(PN).reduce((a,o)=>a+Object.values(o||{}).reduce((b,arr)=>b+(arr?arr.length:0),0),0);
+ if(!total){alert('尚無皮片筆記可匯出');return}
+ expJSON({lpNotes:1,notes:PN},'皮片筆記.json');
+};
+$('#pnibtn').onclick=()=>$('#pnifile').click();
+$('#pnifile').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ const rd=new FileReader();
+ rd.onload=()=>{
+  try{
+   const o=JSON.parse(rd.result),notes=o.notes||o;
+   if(!notes||typeof notes!=='object')throw 0;
+   let added=0;
+   for(const k in notes){
+    if(!notes[k]||typeof notes[k]!=='object')continue;
+    PN[k]=PN[k]||{};
+    for(const piece in notes[k]){
+     const arr=notes[k][piece];
+     if(!Array.isArray(arr))continue;
+     PN[k][piece]=PN[k][piece]||[];
+     arr.forEach(src=>{
+      if(typeof src==='string'&&src.startsWith('data:image/')&&!PN[k][piece].includes(src)){PN[k][piece].push(src);added++}
+     });
+    }
+   }
+   if(!pnSave())throw 0;
+   draw();
+   alert('已匯入皮片筆記，新增 '+added+' 張圖片');
+  }catch(x){alert('匯入失敗：檔案格式不正確或儲存空間不足')}
+  e.target.value='';
+ };
+ rd.readAsText(f);
+};
 draw();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
