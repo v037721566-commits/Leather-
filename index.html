@@ -304,7 +304,6 @@ listModels();
 $('#fin').innerHTML=Object.entries(FIN).map(([k,f])=>`<option value="${k}">${f[0]}</option>`).join('');
 fields();load();
 $('#model').onchange=()=>{fields();pzReset('out');pzReset('pc');draw()};['#mode','#t','#fin','#ov','#dsrc'].forEach(s=>$(s).oninput=draw);
- try{const f=new File([blob],name,{type:'image/svg+xml'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){}
 $('#pr').onclick=()=>{$('#zo').innerHTML=build(true);window.print();draw()};
 (function(){const i=$('#inp'),d=document.querySelectorAll('#dots i');i.addEventListener('scroll',()=>{const n=Math.round(i.scrollLeft/i.clientWidth);d.forEach((x,k)=>x.classList.toggle('on',k==n))})})();
 const LS=()=>matchMedia('(orientation:landscape) and (max-height:600px)').matches;
