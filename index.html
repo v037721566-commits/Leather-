@@ -42,15 +42,15 @@ main{padding:0;max-width:900px}
 <div id="inp">
 <section class="pg"><h2>① 包型與材料</h2><div class="g">
 <label class="full">包型<select id="model"></select></label>
-<label class="full">分解圖來源<select id="dsrc"><option value="orig">原始檔（照片中的分解圖）</option><option value="calc">計算繪製（可改尺寸／縫份）</option></select></label>
+<label class="full">分解圖來源<select id="dsrc"><option value="orig">原始檔（照片中的分解圖）</option><option value="notes" id="dsrcNotes">皮片筆記（無）</option></select></label>
 <label class="full" id="mw">圖面<select id="mode"></select></label>
 <label>皮革厚度 (mm)<input id="t" type="number" inputmode="decimal" step="0.1" value="1.5"></label>
 <label>收邊方式<select id="fin"></select></label>
 <label class="full">縫份 cm（空白＝自動 <span id="auto"></span>）<input id="ov" type="number" inputmode="decimal" step="0.1" placeholder="自動"></label>
 <div style="margin-top:12px"><button id="nbtn">＋新增包型</button><button id="ebtn" style="display:none">編輯自訂包型</button></div><div style="margin-top:8px"><button id="xbtn">匯出自訂包型</button><button id="ibtn">匯入</button><input id="ifile" type="file" accept=".json,application/json" hidden></div></section>
 <section class="pg"><h2>② 尺寸 (cm)</h2><div id="fields" class="g"></div></section>
-<section class="pg"><h2>③ 輸出與說明</h2><button id="dl">下載 SVG (1:1)</button><button id="pr">列印</button>
-<div class="info">實線＝完成線　紅虛線＝裁切線（含縫份）　藍點線＝折線。點圖上皮片可放大單片。橫放手機＝版型與照片左右對照。</div><div class="info" id="note"></div><div class="info">版本 v20</div><button id="rf">強制更新到最新版</button></section>
+<section class="pg"><h2>③ 輸出與說明</h2><button id="pr">列印</button>
+<div class="info">「皮片筆記」可依皮片分片存入自己做的筆記圖片，點圖片可放大。橫放手機＝筆記與照片左右對照。</div><div class="info" id="note"></div><div class="info">版本 v21</div><button id="rf">強制更新到最新版</button></section>
 </div>
 <div id="dots"><i class="on"></i><i></i><i></i></div>
 </div>
@@ -132,12 +132,29 @@ function build(real,only){
  TW=only!=null?TW:Math.max(TW,10);const sz=real?`width="${TW}cm" height="${TH}cm"`:'';
  $('#note').textContent=m.note+`（縫份 ${f1(a)} cm）`;
  return `<svg xmlns="http://www.w3.org/2000/svg" ${sz} viewBox="0 0 ${TW} ${TH}" font-family="-apple-system,PingFang TC,sans-serif"><rect width="${TW}" height="${TH}" fill="#fff"/>${s}</svg>`}
-function draw(){try{const k=$('#model').value,dq=dgsrc(k),uo=$('#dsrc').value=='orig'&&dq;if(uo){$('#zo').innerHTML=`<img src="${dq}" style="width:100%;display:block" onload="pzApply('out')">`;$('#note').textContent=M[k].note+'（目前顯示原始檔；改尺寸／縫份請切換為「計算繪製」）'}else{$('#zo').innerHTML=build(false);if($('#dsrc').value=='orig'&&!dq)$('#note').textContent+='（此包型尚無原始分解圖，已用計算繪製）'}render3d();pzApply('out');pzApply('pc')}catch(e){$('#zo').textContent='參數錯誤：'+e.message}save()}
+let PN={};try{PN=JSON.parse(localStorage.getItem('lpn'))||{}}catch(e){}
+function pnSave(){try{localStorage.setItem('lpn',JSON.stringify(PN));return true}catch(e){alert('儲存空間不足，請刪掉一些筆記圖片或用較小的圖片');return false}}
+function pnHas(k){const o=PN[k]||{};return Object.values(o).some(a=>a&&a.length)}
+function pnLabel(){const k=$('#model').value;$('#dsrcNotes').textContent=pnHas(k)?'皮片筆記':'皮片筆記（無）'}
+function pnPieces(k){try{const m=M[k],v={};m.f.forEach(([key,,d])=>v[key]=d);return[...new Set(m.build(v,0).map(p=>p.name))]}catch(e){return['筆記']}}
+function pnRender(k){
+ const o=PN[k]||{},names=pnPieces(k);
+ Object.keys(o).forEach(n=>{if(!names.includes(n)&&o[n].length)names.push(n)});
+ $('#zo').innerHTML='<div style="padding:10px;color:#222">'+names.map(n=>{
+  const imgs=(o[n]||[]).map((src,i)=>`<div style="margin:8px 0"><img src="${src}" data-pnimg="1" style="width:100%;display:block;border-radius:8px"><button data-pndel="${n}" data-i="${i}" style="background:#b03a2e;margin-top:6px">刪除這張</button></div>`).join('');
+  return `<div style="border-bottom:1px solid #ddd;padding:10px 0"><div style="font-size:19px;font-weight:600">${n}</div>${imgs||'<div style="color:#888;margin:6px 0">（無筆記圖片）</div>'}<label style="display:block;margin-top:8px">加入筆記圖片<input type="file" accept="image/*" data-pnadd="${n}" style="width:100%"></label></div>`;
+ }).join('')+'</div>';
+}
+function draw(){try{const k=$('#model').value,dq=dgsrc(k);pnLabel();
+if($('#dsrc').value=='notes'){$('#note').textContent=pnHas(k)?'皮片筆記：依皮片分片存入的筆記圖片。':'皮片筆記（無）：此包款尚無筆記圖片，可在下方依皮片加入。';pnRender(k)}
+else if(dq){$('#zo').innerHTML=`<img src="${dq}" style="width:100%;display:block" onload="pzApply('out')">`;$('#note').textContent=M[k].note}
+else{$('#zo').innerHTML='<div style="padding:14px;color:#666">此包款尚無原始分解圖。請切換為「皮片筆記」存入自己的筆記圖片。</div>';$('#note').textContent=M[k].note}
+render3d();pzApply('out');pzApply('pc')}catch(e){$('#zo').textContent='錯誤：'+e.message}save()}
 function fields(){const m=M[$('#model').value];$('#ebtn').style.display=$('#model').value.slice(0,2)=='c_'?'':'none';$('#fields').innerHTML=m.f.map(([k,l,d])=>`<label>${l} (cm)<input id="f_${k}" type="number" inputmode="decimal" step="0.1" value="${d}"></label>`).join('');
  $('#mode').innerHTML=m.modes.map((x,i)=>`<option value="${i}">${x}</option>`).join('');$('#mw').style.display=m.modes.length>1?'':'none';
  document.querySelectorAll('#fields input').forEach(i=>i.oninput=draw)}
 function save(){try{const o={d:$('#dsrc').value,model:$('#model').value,t:$('#t').value,fin:$('#fin').value,ov:$('#ov').value,v:{}};document.querySelectorAll('#fields input').forEach(i=>o.v[i.id]=i.value);localStorage.setItem('lp1',JSON.stringify(o))}catch(e){}}
-function load(){try{const o=JSON.parse(localStorage.getItem('lp1'));if(!o||!M[o.model])return;$('#model').value=o.model;fields();if(o.d)$('#dsrc').value=o.d;$('#t').value=o.t;$('#fin').value=o.fin;$('#ov').value=o.ov;for(const k in o.v){const e=document.getElementById(k);if(e)e.value=o.v[k]}}catch(e){}}
+function load(){try{const o=JSON.parse(localStorage.getItem('lp1'));if(!o||!M[o.model])return;$('#model').value=o.model;fields();if(o.d)$('#dsrc').value=o.d=='calc'?'notes':o.d;$('#t').value=o.t;$('#fin').value=o.fin;$('#ov').value=o.ov;for(const k in o.v){const e=document.getElementById(k);if(e)e.value=o.v[k]}}catch(e){}}
 
 const R=(w,h)=>[[0,0],[w,0],[w,h],[0,h]];
 const D3={
@@ -165,6 +182,19 @@ const bx=bb(d.p),W=d.a=='x'?bx.x1-bx.x0:d.T;$('#v3c').textContent='示意圖（�
 const b=bb(pts),mg=Math.max(b.x1-b.x0,b.y1-b.y0)*.06;$('#v3').innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x0-mg} ${b.y0-mg} ${b.x1-b.x0+2*mg} ${b.y1-b.y0+2*mg}">${body}</svg>`}catch(e){$('#v3').textContent=''}}
 $('#out').onclick=e=>{const im=e.target.closest('img');if(im){if(!LS())showZoom(im.src);return}const g=e.target.closest('g[data-i]');if(!g)return;Object.assign(PZ.md,{s:1,x:0,y:0});$('#mdsvg').innerHTML=`<div id="mdv" style="height:70vh;overflow:hidden;touch-action:none;border-radius:8px;background:#fff"><div class="zc" id="mdi" style="width:100%">${build(false,+g.dataset.i)}</div></div>`;pzBind('md');$('#md').style.display='block';build(false);setTimeout(()=>pzApply('md'),0)};
 $('#v3').onclick=()=>{if(LS())return;const q=psrc(1);if(q)showZoom(q)};
+$('#zo').addEventListener('change',e=>{
+ const inp=e.target.closest('input[data-pnadd]');if(!inp||!inp.files[0])return;
+ const name=inp.dataset.pnadd,k=$('#model').value,f=inp.files[0],im=new Image();
+ im.onload=()=>{const sc=Math.min(1,1000/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+  PN[k]=PN[k]||{};PN[k][name]=PN[k][name]||[];PN[k][name].push(cv.toDataURL('image/jpeg',.78));
+  if(!pnSave())PN[k][name].pop();draw()};
+ im.src=URL.createObjectURL(f);
+});
+$('#zo').addEventListener('click',e=>{
+ const del=e.target.closest('button[data-pndel]');
+ if(del){const k=$('#model').value;if(PN[k]&&PN[k][del.dataset.pndel]){PN[k][del.dataset.pndel].splice(+del.dataset.i,1);pnSave();draw()}return}
+ const im=e.target.closest('img[data-pnimg]');if(im&&!LS())showZoom(im.src);
+});
 $('#mdr').onclick=()=>pzReset('md');
 $('#rf').onclick=async()=>{try{const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)));const g=await navigator.serviceWorker.getRegistrations();await Promise.all(g.map(x=>x.unregister()))}catch(e){}location.reload()};
 $('#mdx').onclick=()=>{$('#md').style.display='none'};
@@ -274,9 +304,7 @@ listModels();
 $('#fin').innerHTML=Object.entries(FIN).map(([k,f])=>`<option value="${k}">${f[0]}</option>`).join('');
 fields();load();
 $('#model').onchange=()=>{fields();pzReset('out');pzReset('pc');draw()};['#mode','#t','#fin','#ov','#dsrc'].forEach(s=>$(s).oninput=draw);
-$('#dl').onclick=async()=>{const blob=new Blob([build(true)],{type:'image/svg+xml'}),name=M[$('#model').value].n+'.svg';
  try{const f=new File([blob],name,{type:'image/svg+xml'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){}
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()};
 $('#pr').onclick=()=>{$('#zo').innerHTML=build(true);window.print();draw()};
 (function(){const i=$('#inp'),d=document.querySelectorAll('#dots i');i.addEventListener('scroll',()=>{const n=Math.round(i.scrollLeft/i.clientWidth);d.forEach((x,k)=>x.classList.toggle('on',k==n))})})();
 const LS=()=>matchMedia('(orientation:landscape) and (max-height:600px)').matches;
